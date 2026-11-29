@@ -1,0 +1,24 @@
+# CLAUDE.md
+
+Instructions for Claude Code working in this repository.
+
+## Git: the user controls version control
+
+- Do **not** run `git commit`, `git commit --amend`, or any command that writes history.
+- Do **not** run `git add`, `git rm`, `git mv`, `git stash`, `git reset`, `git checkout -- <file>`, `git restore`, `git rebase`, `git merge`, `git cherry-pick`, `git tag`, `git branch` (create or delete), `git switch`, `git push`, or `git pull`.
+- Read-only commands are fine and encouraged: `git status`, `git diff`, `git log`, `git show`, `git ls-files`, `git check-ignore`.
+- Make edits to files in the working tree. The user reviews them with `git status` and `git diff` and commits them step by step.
+- When you finish a change, list the files you touched so the user can track what was edited.
+- Do not add Co-Authored-By or attribution lines anywhere, since no commits are made by Claude.
+
+## Assignment scope (Mario Kart challenge, 4SC000)
+
+- The only function that may be changed is `time_optimal_controller` in `mariokart.py`. Do not modify the simulator, the dynamics, the tracks, or the constants in `PARAMS` and `DT`.
+- One controller must drive all three circuits. Never branch on the circuit identity.
+- Clip all returned commands to steering ±25 degrees and acceleration -6 to +4 m/s^2.
+- Plans and notes live in `notes/`. The current roadmap is `notes/2026-11-29 - assignment-roadmap.md`.
+
+## Working style
+
+- Explain changes briefly before making large edits, so the user can follow along.
+- Do not run `test_mariokart.py` without telling the user, since it rewrites the tracked file `trajectories.png`.
