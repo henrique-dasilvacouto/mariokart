@@ -1,0 +1,11 @@
+# Python bytecode and caches
+__pycache__/
+*.pyc
+
+# macOS Finder metadata
+.DS_Store
+
+# Conda/virtualenv local environments
+.venv/
+venv/
+env/
