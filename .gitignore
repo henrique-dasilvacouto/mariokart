@@ -9,3 +9,6 @@ __pycache__/
 .venv/
 venv/
 env/
+
+# Backup copy of course-provided files (not versioned)
+_backup-provided-files/
