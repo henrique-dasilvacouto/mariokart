@@ -1,24 +1,33 @@
 # 4SC000 · Assignment 1 · Mario Kart
 
-The controller is `time_optimal_controller` in [mariokart.py](mariokart.py).
-This is the only function changed in the supplied simulator.
+The submitted controller is [time_optimal_controller.py](time_optimal_controller.py).
+It passes the function directly to the supplied simulator. The course files
+`mariokart.py`, `tracks.py` and `test_mariokart.py` are unchanged.
 
-## Reproduce the result
+## Run all three circuits
 
-From this directory, create the environment once and run the three laps.
+From this folder, create the environment once, then activate it and run the controller.
 
 ```bash
 conda env create -f environment.yaml
 conda activate 4sc000-mariokart
-python mariokart.py --track 1 --no-animate
-python mariokart.py --track 2 --no-animate
-python mariokart.py --track 3 --no-animate
+python time_optimal_controller.py
 ```
 
-Expected times are 28.86 s, 31.76 s and 32.02 s, totalling 92.64 s.
-Use `--controller baseline` for the supplied reference controller.
-The optional `python test_mariokart.py` checks track geometry and writes
-`trajectories.png` in the current directory.
+| Circuit | Lap time | Maximum excursion |
+|---|---:|---:|
+| 1 | 28.86 s | 3.28 m |
+| 2 | 31.76 s | 3.41 m |
+| 3 | 32.02 s | 3.76 m |
 
-The presentation is `presentation.mp4` in the final package. See
-`REPORT.pdf` for the derivation, validation and experiment tables.
+All three laps finish within the 4 m boundary. The total is **92.64 s**.
+See [REPORT.pdf](REPORT.pdf) for the method and experimental results.
+
+## Verify with a fresh course simulator
+
+Replace only the original `time_optimal_controller` function in `mariokart.py`
+with the function of the same name from the submission. The simulator already
+provides the imports. Leave out the final `if __name__ == "__main__"` block.
+
+Running the unmodified `mariokart.py` or `test_mariokart.py` directly uses
+the original course controllers, including the starter implementation.

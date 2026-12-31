@@ -6,6 +6,7 @@ worst excursion margin. Feasible = all three laps finished and on track.
 """
 import itertools, functools, csv, inspect, sys
 import mariokart as mk
+from time_optimal_controller import time_optimal_controller
 
 # --- edit the grid for each stage ------------------------------------------
 # Keys must be real keyword arguments of time_optimal_controller.
@@ -21,11 +22,11 @@ keys = list(GRID)
 for vals in itertools.product(*(GRID[k] for k in keys)):
     cfg = dict(zip(keys, vals))
     kw = {**FIXED, **cfg}
-    accepted = inspect.signature(mk.time_optimal_controller).parameters
+    accepted = inspect.signature(time_optimal_controller).parameters
     bad = [k for k in kw if k not in accepted]
     if bad:
         sys.exit(f"unknown controller argument(s): {bad}")
-    ctl = functools.partial(mk.time_optimal_controller, **kw)
+    ctl = functools.partial(time_optimal_controller, **kw)
     laps = [mk.simulate(k, ctl, animate=False) for k in (1, 2, 3)]
     feasible = all(r["finished"] and r["on_track"] for r in laps)
     total = sum(r["lap_time"] for r in laps)

@@ -10,6 +10,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import mariokart as mk
+from time_optimal_controller import time_optimal_controller
 import tracks
 
 
@@ -26,7 +27,7 @@ def logged(controller):
 os.makedirs("figures", exist_ok=True)
 fig, axes = plt.subplots(2, 3, figsize=(15, 8))
 for col, k in enumerate((1, 2, 3)):
-    planner, v_planner = logged(mk.time_optimal_controller)
+    planner, v_planner = logged(time_optimal_controller)
     baseline, v_base = logged(mk.baseline_controller)
     tr = mk.simulate(k, planner, animate=False)
     base = mk.simulate(k, baseline, animate=False)

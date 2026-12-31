@@ -26,11 +26,11 @@ All six laps finished on track. The planner saved **4.08%** overall. Circuit 3 h
 - [x] D — documented in `0f83817`.
 - [x] E — froze controller `04f1ae6` unchanged. All three laps passed. Total 92.64 s.
 - [x] E — committed in `a6573f4`. Replacing only the supplied controller in memory reproduced 28.86, 31.76 and 32.02 s, all valid. The rest of `mariokart.py` and all of `tracks.py` matched the supplied Python backup.
-- [x] All runnable files live in [submission/](../submission/README.md). Edit the controller only in [mariokart.py](../submission/mariokart.py). Run the commands below from the repository root.
+- [x] All runnable files live in [submission/](../submission/README.md). Edit the controller only in [time_optimal_controller.py](../submission/time_optimal_controller.py). Run the commands below from the repository root.
 - [x] F — report committed in `c138195`. [Markdown](../REPORT.md) · [PDF](../submission/REPORT.pdf)
 - [x] G — [Timed narration and rehearsal questions](video-script.md). Suggested commit — `docs: prepare video narration and rehearsal checks`
 - [x] F — rebuilt the [PDF](../submission/REPORT.pdf) with the author and automatic local build date. After saving edits in Obsidian, run `sh build-report.sh` from the repository root.
-- [x] H — the controller refactor preserved all 4,635 command pairs from `c138195`. The separately extracted function was identical and has been removed.
+- [x] H — the controller refactor preserved all 4,635 command pairs from `c138195`. The submitted function now lives in its own file. The simulator is the unmodified course version.
 - [ ] G/H — prepare visuals, rehearse, record and verify the exported video. Zip the Mario Kart submission folder manually.
 
 **Submission check** — [Assignment brief](../reference/Project1_MarioKart_Challenge.pdf), pp. 4–5, specifies the function and a video of at most four minutes on Canvas. The brief does not list a separate report. Video and discussion count for 30%, methodology 30%, performance 25% and code quality and reproducibility 15%. Performance is relative to other submissions.
@@ -58,7 +58,7 @@ Be honest in the report: 92.64 s is a modest gain. Racing-line optimisation (Ste
 | Block | Time | Output |
 |---|---|---|
 | A. Setup and baseline check | 10 min | Baseline reproduced |
-| B. Insert the planner | 15 min | Final controller in `mariokart.py`, reproduces 92.64 s |
+| B. Insert the planner | 15 min | Final controller in `time_optimal_controller.py`, reproduces 92.64 s |
 | C. DOE stage 1: lateral budget and braking | 15 min | Table filled, winner chosen |
 | D. DOE stage 2: steering look-ahead | 15 min | Table filled, winner chosen |
 | E. Freeze and validate | 15 min | Clean run, figures made |
@@ -99,9 +99,7 @@ Keep the [template](templates/planner_block.py) for reference only. Its module-l
 Then check:
 
 ```bash
-python submission/mariokart.py --track 1 --no-animate   # expect 28.86 s
-python submission/mariokart.py --track 2 --no-animate   # expect 31.76 s
-python submission/mariokart.py --track 3 --no-animate   # expect 32.02 s
+python submission/time_optimal_controller.py
 ```
 
 **Checkpoint:** 92.64 s total, all three laps valid. See the progress log above.
@@ -167,11 +165,12 @@ At 7 m/s² all four previews met the reserve. Even the quickest of these (6 m) t
 
 ```python
 import mariokart as mk
+from time_optimal_controller import time_optimal_controller
 from functools import partial
 from itertools import product
 
 for budget, preview in product((7, 8), (3, 4, 5, 6)):
-    ctl = partial(mk.time_optimal_controller, a_lat_max=budget, look_ahead=preview,
+    ctl = partial(time_optimal_controller, a_lat_max=budget, look_ahead=preview,
                   a_dec=6.0, speed_look=4.0, v_top=20.0)
     laps = [mk.simulate(i, ctl, animate=False) for i in (1, 2, 3)]
     times = [r["lap_time"] for r in laps]
@@ -202,12 +201,10 @@ for budget, preview in product((7, 8), (3, 4, 5, 6)):
 | 2 | +1.78 | −0.18 | +0.32 | +0.14 | +2.06 |
 | 3 | +0.42 | +0.14 | +0.36 | +0.38 | +1.30 |
 
-**Reproduce** in the course environment. The first three commands use the default controller. The last regenerates the figure.
+**Reproduce** in the course environment. The first command runs all three laps. The second regenerates the figure.
 
 ```bash
-python submission/mariokart.py --track 1 --no-animate
-python submission/mariokart.py --track 2 --no-animate
-python submission/mariokart.py --track 3 --no-animate
+python submission/time_optimal_controller.py
 PYTHONPATH=submission python -m experiments.plot_results
 ```
 
@@ -216,10 +213,11 @@ The following diagnostic runs with `PYTHONPATH=submission python` from the repos
 ```python
 import numpy as np
 import mariokart as mk
+from time_optimal_controller import time_optimal_controller
 
 for i in (1, 2, 3):
     splits = []
-    for ctl in (mk.baseline_controller, mk.time_optimal_controller):
+    for ctl in (mk.baseline_controller, time_optimal_controller):
         log = []
         def record(state, s, grid, points, **kw):
             delta, ax = ctl(state, s, grid, points, **kw)
@@ -270,7 +268,7 @@ Keep the recording local at `submission/presentation.mp4`. Check the final expor
 - [ ] Remove any test attachments from Canvas. Check the actual ZIP and group membership before submitting by 31 January 2027 at 23:59. Confirm the submission receipt.
 
 - `git status`: you should see only the intended changes. `trajectories.png` should be unchanged, unless you deliberately regenerate it.
-- Run the three CLI commands from Block E once more. Same numbers.
+- Run the controller command from Block E once more. Same numbers.
 - Check the submission contains the function and video. Confirm the uploaded function matches the validated version.
 - Check that `REPORT.md` contains the final table.
 
@@ -278,7 +276,7 @@ Keep the recording local at `submission/presentation.mp4`. Check the final expor
 
 - Do not try racing-line optimisation (Step 6 of the old plan) unless blocks A–H are done with more than 30 minutes spare. It is the only way to beat 92.64 s, and it is not needed for a complete submission.
 - The planner is deterministic. You do not need repeat runs. A single run per setting is enough.
-- Do not edit anything except `time_optimal_controller` and its constants in `mariokart.py`. The rubric penalises simulator changes.
+- Keep the supplied simulator unchanged. Edit only `submission/time_optimal_controller.py` for controller changes.
 - If a DOE result does not match this note, stop and compare your code with `notes/templates/planner_block.py` before continuing.
 
 ## 12. Files this plan uses

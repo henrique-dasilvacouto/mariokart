@@ -6,8 +6,7 @@ One controller drives all three circuits in **92.64 s**, saving 3.94 s against t
 
 ## Run and edit
 
-[submission/](submission/) contains the complete runnable project. Edit
-`time_optimal_controller` directly in [submission/mariokart.py](submission/mariokart.py).
+[submission/](submission/) contains the complete runnable project. Edit [submission/time_optimal_controller.py](submission/time_optimal_controller.py) and run `python submission/time_optimal_controller.py` from the root. Keep the course simulator unchanged.
 See the [run instructions](submission/README.md) for environment setup and lap commands.
 After recording, add `submission/presentation.mp4` locally and zip the folder manually.
 
@@ -28,9 +27,9 @@ Run these commands from the root. Each writes or replaces the output listed besi
 | `PYTHONPATH=submission python -m experiments.doe` | `experiments/doe_results.csv` for the braking sweep |
 | `PYTHONPATH=submission python -m experiments.plot_results` | `figures/results.png` |
 | `PYTHONPATH=submission python -m experiments.make_track_figures --combined` | Track PDFs and MATLAB geometry exports in `figures/` |
-| `(cd figures && python ../submission/test_mariokart.py)` | Geometry checks, lap comparisons and `figures/trajectories.png` |
+| `(cd figures && python ../submission/test_mariokart.py)` | Geometry checks, supplied baseline and stub and `figures/trajectories.png` |
 
-The [runbook](notes/assignment-runbook.md) includes the steering sweep and command-limit checks. The supplied test writes to its working directory. The tracked trajectory image predates the final controller.
+The [runbook](notes/assignment-runbook.md) includes the steering sweep and command-limit checks. The supplied test writes to its working directory. Use `figures/results.png` for the submitted controller comparison.
 
 ## Rebuild the report
 
