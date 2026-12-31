@@ -2,6 +2,10 @@
 
 ## Progress — 31 December 2026
 
+[Block C experiment](#5-block-c-doe-stage-1-lateral-budget-and-braking-15-min) · [Working report draft](#working-report-draft)
+
+Blocks A–C contain measured results. Blocks D and E still need verification on this revision. Earlier trial results below are reference values until reproduced.
+
 - [x] Setup — verified the `4sc000-mariokart` environment and documentation commit `9830c03`.
 - [x] A — reproduced all three baseline times.
 - [x] B — implemented the planner inside `time_optimal_controller` and verified all three laps from the repository with the CLI commands below.
@@ -15,8 +19,10 @@
 
 All six laps finished on track. The planner saved **4.08%** overall. Circuit 3 had the smallest margin at **0.24 m**, just 0.04 m above the selection threshold.
 
-- [ ] Commit `mariokart.py` and `assignment-runbook.md` together. Suggested message — `feat: plan corner speeds and braking within the time-optimal controller`
-- [ ] Next — Block C. Test eight combinations of lateral acceleration and braking.
+- [x] B — committed as `04f1ae6`.
+- [x] C — ran all eight settings across three circuits. Six met the 0.20 m margin. Retain the controller defaults of 8.0 m/s² lateral acceleration and 6.0 m/s² braking.
+- [ ] Commit `assignment-runbook.md` — `docs: record braking and lateral acceleration sweep results`
+- [ ] Next — Block D. Compare steering look-ahead distances from 3 to 6 m.
 
 Course references — [index](notes/course-index.md) and [methodology](notes/course-methodology-context.md).
 
@@ -32,7 +38,7 @@ I ran the planner below on all three circuits in the course conda environment. R
 | Stub (given) | 35.04 s | 36.06 s | 35.22 s | 106.32 s | 3.65 m |
 | **Planner, recommended settings** | **28.86 s** | **31.76 s** | **32.02 s** | **92.64 s** | **3.76 m** |
 
-The planner beats the baseline by about 4%. The lap time is limited by the track boundary, not by speed: when the lateral acceleration budget goes to 8.5 m/s² or higher, circuits 2 and 3 leave the track. Steering look-ahead is what controls how far the kart cuts the corners.
+The planner beats the baseline by 4.08%. At a lateral budget of 8.5 m/s², braking at 5.0 m/s² left only 0.03 m of clearance. With 6.0 m/s² braking, only circuit 3 exceeded the boundary (4.011 m excursion).
 
 Be honest in the report: 92.64 s is a modest gain. Racing-line optimisation (Step 6) is the only option I have not tested that could go further.
 
@@ -100,22 +106,26 @@ python mariokart.py --track 3 --no-animate   # expect 32.02 s
 2. Discard rows whose margin is under 0.2 m. This is a safety margin against the boundary.
 3. Of what remains, pick the lowest total.
 
-**Results from my run (same code, same grid):**
+**Verified on `04f1ae6`** using the grid in `doe.py` in memory without CSV export. Steering and speed preview were both 4 m. The speed ceiling was 20 m/s.
 
-| a_lat_max | a_dec | Total [s] | Margin [m] | Decision |
-|---|---|---|---|---|
-| 7.0 | 5.0 | 94.04 | 0.82 | |
-| 7.0 | 6.0 | 93.68 | 0.77 | |
-| 7.5 | 5.0 | 93.34 | 0.55 | |
-| 7.5 | 6.0 | 93.06 | 0.50 | |
-| 8.0 | 5.0 | 92.88 | 0.29 | |
-| **8.0** | **6.0** | **92.64** | **0.24** | **Winner** |
-| 8.5 | 5.0 | 92.56 | 0.03 | Rejected: margin under 0.2 m |
-| 8.5 | 6.0 | 92.38 | −0.01 | Rejected: infeasible |
+**Question.** Does allowing higher corner speeds reduce total time without using up the 0.20 m reserve? For each lateral budget, compare the two braking settings while keeping both preview distances and the speed ceiling fixed.
 
-Your run should match these numbers. If it does not, compare your code with the template before doing anything else.
+**Measurements.** Each row uses one controller configuration across all three circuits. Times are in seconds, acceleration magnitudes in m/s². Margin is 4 m minus the largest excursion across the three laps. A negative margin invalidates the run. The additional 0.20 m reserve is our design choice.
 
-**Output:** a_lat_max = 8.0, a_dec = 6.0 (already the defaults in the block).
+| Lateral | Braking | C1 | C2 | C3 | Total | Margin (m) | Decision |
+|---:|---:|---:|---:|---:|---:|---:|---|
+| 7.0 | 5.0 | 29.76 | 32.04 | 32.24 | 94.04 | 0.82 | Slower |
+| 7.0 | 6.0 | 29.54 | 31.96 | 32.18 | 93.68 | 0.77 | Slower |
+| 7.5 | 5.0 | 29.36 | 31.88 | 32.10 | 93.34 | 0.55 | Slower |
+| 7.5 | 6.0 | 29.18 | 31.82 | 32.06 | 93.06 | 0.50 | Slower |
+| 8.0 | 5.0 | 29.02 | 31.80 | 32.06 | 92.88 | 0.29 | Slower |
+| **8.0** | **6.0** | **28.86** | **31.76** | **32.02** | **92.64** | **0.24** | **Selected** |
+| 8.5 | 5.0 | 28.72 | 31.78 | 32.06 | 92.56 | 0.03 | Below reserve |
+| 8.5 | 6.0 | 28.60 | 31.76 | 32.02 | 92.38 | −0.01 | Off track on C3 |
+
+**Interpretation.** At a lateral budget of 8.0, increasing planned braking from 5 to 6 saved 0.24 s. Circuit 1 accounted for 0.16 s of that gain. The margin fell by 0.05 m but still passed. Raising the lateral budget again to 8.5 at the same braking setting saved another 0.26 s entirely on circuit 1. Circuit 3 gained no time and reached 4.011 m excursion. The same change that benefits one circuit can invalidate the shared controller on another.
+
+**Decision.** Keep `a_lat_max=8.0` and `a_dec=6.0`. The quickest on-track alternative (8.5, 5.0) saved 0.08 s at the cost of 0.21 m clearance. Six of eight settings passed both checks. Block D will test whether changing steering preview improves that trade-off.
 
 ## 6. Block D: DOE stage 2, steering look-ahead (15 min)
 
@@ -174,41 +184,44 @@ Apply the same decision rule. The winner is a_lat_max = 8.0 and look_ahead = 4.0
 
 ## 8. Block F: report (30 min)
 
-Fill in `REPORT.md` using the template below. Copy it over the existing file and replace the blanks. The numbers are from Block E.
+## Working report draft
 
-```markdown
-## Approach
-Pure-pursuit steering (look-ahead 4 m) plus a speed profile computed from the centreline curvature.
-- Corner speed limit: v_max(s) = sqrt(a_lat_max / |kappa(s)|), with a_lat_max = 8.0 m/s².
-- Forward pass: speed may grow at up to +4 m/s².
-- Backward pass: speed may shrink at up to −6 m/s², so the kart brakes early.
-- The profile is built once per centreline from `s_dist` and `waypts` only. The controller never identifies the circuit.
-- Speed loop: ax = K_VX · (v_target − vx), clipped to [−6, +4] m/s².
-- Method justification: see the methodology notes (U1 backward sweep, U9 section 4 iLQR structure, U9 section 5.2 simulate-to-verify).
+### Approach
 
-## Results
-| Circuit | Lap time T_i [s] | Baseline [s] | Max excursion [m] |
-|---|---|---|---|
-| Circuit 1 | 28.86 | 29.44 | 3.28 |
-| Circuit 2 | 31.76 | 33.82 | 3.41 |
-| Circuit 3 | 32.02 | 33.32 | 3.76 |
-| **Total** | **92.64** | **96.58** | |
+We minimised the sum of three lap times subject to a 4 m track half-width and bounded inputs. The supplied baseline targets 12 m/s with 6 m steering preview. Our controller keeps the same heading-error feedback law but uses a 4 m preview and varies target speed along the centreline. It receives the same geometric inputs on every circuit and never branches on circuit identity.
 
-All three laps finished and stayed inside the 4 m half-width. Steering and acceleration stayed within their limits.
+Every 0.5 m, the planner uses the approximation $a_y = v^2 |\kappa|$ to set a local speed ceiling of $\sqrt{a_{lat}/|\kappa|}$, capped at 20 m/s on straights and gentle bends. A local limit alone cannot tell the kart when to brake. Using $v_{i+1}^2 = v_i^2 + 2a\Delta s$, a forward pass bounds the speed reachable under acceleration and a backward pass limits entry speed so the next corner is reachable under braking. The planner starts from rest, processes two laps and uses the second lap as its reference.
 
-## Trade-offs and limitations
-- Lateral budget: 8.5 m/s² or above puts circuits 2 and 3 outside the track. The steering look-ahead sets how close the kart cuts corners.
-- The tyre model is linear with no grip limit, so a_lat_max = 8.0 m/s² is a choice, not a physical result.
-- The planner ignores the dynamics when choosing speed. An optimal-control solver (U9 collocation or iLQR) would be the next step.
-- No racing-line optimisation: the kart follows the centreline with a fixed look-ahead.
+At each 0.02 s step the controller reads the reference 4 m ahead. It multiplies speed error by 2 and clips acceleration to −6 through +4 m/s². Steering is twice the wrapped heading error, clipped to ±25°.
 
-## Reproduce
-- Environment: `conda env create -f environment.yaml`, then `conda activate 4sc000-mariokart`.
-- Run: `python mariokart.py --track 1 --no-animate` (and tracks 2, 3).
-- Sweeps: `python doe.py` with the grids listed in the design-of-experiments table.
-- Figures: `python plot_results.py`.
-- Controller version: commit "planner frozen: 92.64 s".
-```
+The speed calculation uses a simplified longitudinal model. Following the verification principle in [Unit 9, §5.2](notes/course-methodology-context.md), we evaluate the resulting feedback controller in the supplied nonlinear simulator. This matters because the speed calculation alone cannot establish that the kart stays inside the track.
+
+### Results through Block C
+
+| Circuit | Baseline (s) | Planner (s) | Saved (s) | Baseline excursion (m) | Planner excursion (m) |
+|---|---:|---:|---:|---:|---:|
+| 1 | 29.44 | 28.86 | 0.58 | 3.56 | 3.28 |
+| 2 | 33.82 | 31.76 | 2.06 | 3.64 | 3.41 |
+| 3 | 33.32 | 32.02 | 1.30 | 3.65 | 3.76 |
+| **Total time / worst excursion** | **96.58** | **92.64** | **3.94** | **3.65** | **3.76** |
+
+All six laps finished on track. The planner reduced total time by 4.08%. Circuit 2 contributed 2.06 s, just over half the gain, while reducing peak excursion by 0.23 m. Circuit 3 was the limiting case. Its peak excursion rose by 0.11 m, leaving 0.24 m clearance. Both steering preview and speed control changed from baseline, so the comparison cannot isolate their individual contributions.
+
+### Parameter choice and limitations
+
+We tested four lateral budgets (7.0 to 8.5 m/s² in steps of 0.5) and two braking magnitudes (5 and 6 m/s²). Seven configurations stayed on track. Six retained our additional 0.20 m reserve. Among these, the pairing of 8.0 and 6.0 m/s² gave the lowest total. Relaxing the reserve to accept 0.03 m clearance would save only 0.08 s. The reserve is a selection rule and gives no guarantee under disturbances.
+
+The lateral budget is a tuning parameter. The kart can cut corners under steering feedback, so its actual path curvature may differ from centreline curvature. The sweep compares a finite set of settings on the same three circuits used for evaluation. It establishes neither global optimality nor performance on unseen tracks.
+
+### Reproduction
+
+Use controller revision `04f1ae6` and the environment in `environment.yaml`. Activate `4sc000-mariokart`. For each track number 1, 2 and 3, run `python mariokart.py --track 1 --controller baseline --no-animate` and repeat with `--controller time_optimal`, substituting the track number. The Block C grid is in `doe.py` at that revision. Running the script normally also writes a CSV.
+
+### Before transferring to REPORT.md
+
+- [ ] D — add the measured steering comparison and explain the final preview choice.
+- [ ] E — verify the final revision, input extrema and excursions. Use the speed and trajectory plots to locate gains and losses.
+- [ ] F — reconcile the tables with the final run, include the figure and revision, then transfer the verified sections to `REPORT.md`.
 
 ## 9. Block G: video (40 min)
 
@@ -219,7 +232,7 @@ Target 3 minutes, which leaves margin under the 4-minute limit. Record the scree
 | 0:00–0:20 | Problem | Three circuits, one controller, minimum lap time, track and input limits. |
 | 0:20–1:00 | Method | Curvature gives a speed limit. A forward pass for acceleration and a backward pass for braking. Pure-pursuit steering. Show the formula. |
 | 1:00–1:40 | Results | Show `figures/results.png`. Read the total: 92.64 s against the baseline's 96.58 s. |
-| 1:40–2:20 | Experiments | Show the stage-1 table. Lateral budget above 8.5 m/s² leaves the track. Show the stage-2 table: look-ahead sets the excursion. |
+| 1:40–2:20 | Experiments | Show the stage-1 table. At 8.5 m/s², neither braking setting met our margin. Show the stage-2 table: look-ahead sets the excursion. |
 | 2:20–2:50 | Justification and limits | Link to course methods (U1 backward sweep, U9 iLQR structure, U9 simulate-to-verify). Limits: linear tyre, no grip cap, no racing line. |
 | 2:50–3:00 | Close | Summary and the next step (collocation or iLQR). |
 
