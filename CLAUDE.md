@@ -22,3 +22,9 @@ Instructions for Claude Code working in this repository.
 
 - Explain changes briefly before making large edits, so the user can follow along.
 - Do not run `test_mariokart.py` without telling the user, since it rewrites the tracked file `trajectories.png`.
+
+**IMPORTANT** - for all context on this course material, start with this document: `/Users/henriquedasilvacouto/workspace/TUe-Master_AI_and_ES/Masters-database/4SC000_2026-GS2/Course Overview and units.pdf`
+
+- and then, you'll need the downloaded files - they're all currently saved on disk:
+  - PART I material (covering from units 1 to 9): `/Users/henriquedasilvacouto/workspace/TUe-Master_AI_and_ES/Masters-database/4SC000_2026-GS2/Part I – Model-based optimal control`
+  - PART II material (covering from units 10 to 14): `/Users/henriquedasilvacouto/workspace/TUe-Master_AI_and_ES/Masters-database/4SC000_2026-GS2/Part II – Reinforcement learning`
