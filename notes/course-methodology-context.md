@@ -1,10 +1,16 @@
 # Course methodology context for the Mario Kart project
 
-Written 2026-11-29 for future reference. Index of sources: [course-index.md](course-index.md). Assignment roadmap: [2026-11-29 - assignment-roadmap.md](2026-11-29%20-%20assignment-roadmap.md).
+Written 2026-11-29 for future reference. Index of sources: [course-index.md](course-index.md). Assignment roadmap: [2026-11-29 - assignment-roadmap.md](assignment-runbook.md).
 
 Read this before justifying any method in the report or video. The rubric asks for "justification of the choices in relation to the course material", so the links to units are the part to remember.
 
-## Coverage of this note
+**> IMPORTANT UPDATE 2026-12-31** - for all context on this course material, start with this document: `/Users/henriquedasilvacouto/workspace/TUe-Master_AI_and_ES/Masters-database/4SC000_2026-GS2/Course Overview and units.pdf`
+
+- and then, you'll need the downloaded files - they're all currently saved on disk:
+  - PART I material (covering from units 1 to 9): `/Users/henriquedasilvacouto/workspace/TUe-Master_AI_and_ES/Masters-database/4SC000_2026-GS2/Part I – Model-based optimal control`
+  - PART II material (covering from units 10 to 14): `/Users/henriquedasilvacouto/workspace/TUe-Master_AI_and_ES/Masters-database/4SC000_2026-GS2/Part II – Reinforcement learning`
+
+Coverage of this note
 
 - **Read in full:** Unit 9 notes (https://duarteantunes.com/optimalcontrol/notes/unit9-notes.html). Sections 1-6.
 - **Read in part:** Unit 8 notes, sections 2 (approximate DP) and 3.5 (why MPC). Unit 6, 7 and 10 notes: section headings only.
@@ -19,15 +25,15 @@ Read this before justifying any method in the report or video. The rubric asks f
 
 ## 2. Methods from the course, and how they map to Mario Kart
 
-| Course method | Unit | What it gives | Mario Kart role |
-|---|---|---|---|
-| Dynamic programming, backward sweep | U1 | Cost-to-go computed backward from the goal | Backward pass over the speed profile, the same idea as braking planning |
-| Shortest path / A* | U3 | Optimal path on a graph | Analogy only; the track is continuous |
-| LQR and Riccati recursion | U5 | Exact feedback gains for linear, quadratic problems | Local tracking gains; not exact here |
-| Certainty equivalent control, MPC, rollout | U8 | Re-plan from the current state, apply first decision | Possible upgrade: receding-horizon speed planning |
-| Shooting (single, multiple) | U9 | Optimize controls, simulate states | Would be the "optimize steering and throttle directly" option |
-| Collocation (trapezoidal, Hermite-Simpson) | U9 | Optimize states and controls at nodes, enforce dynamics as constraints | The most common production method. Reports lap time and track constraints naturally |
-| iLQR / DDP | U9 | Local feedback policy, fast convergence | Would give a feedback policy like ours, but optimized |
+| Course method                              | Unit | What it gives                                                          | Mario Kart role                                                                     |
+| ------------------------------------------ | ---- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Dynamic programming, backward sweep        | U1   | Cost-to-go computed backward from the goal                             | Backward pass over the speed profile, the same idea as braking planning             |
+| Shortest path / A*                         | U3   | Optimal path on a graph                                                | Analogy only; the track is continuous                                               |
+| LQR and Riccati recursion                  | U5   | Exact feedback gains for linear, quadratic problems                    | Local tracking gains; not exact here                                                |
+| Certainty equivalent control, MPC, rollout | U8   | Re-plan from the current state, apply first decision                   | Possible upgrade: receding-horizon speed planning                                   |
+| Shooting (single, multiple)                | U9   | Optimize controls, simulate states                                     | Would be the "optimize steering and throttle directly" option                       |
+| Collocation (trapezoidal, Hermite-Simpson) | U9   | Optimize states and controls at nodes, enforce dynamics as constraints | The most common production method. Reports lap time and track constraints naturally |
+| iLQR / DDP                                 | U9   | Local feedback policy, fast convergence                                | Would give a feedback policy like ours, but optimized                               |
 
 ## 3. Lessons from Unit 9 that apply directly
 
