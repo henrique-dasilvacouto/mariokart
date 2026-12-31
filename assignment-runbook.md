@@ -4,7 +4,7 @@
 
 [Block C experiment](#5-block-c-doe-stage-1-lateral-budget-and-braking-15-min) · [Block D experiment](#6-block-d-doe-stage-2-steering-look-ahead-15-min) · [Working report draft](#working-report-draft)
 
-Blocks A–D contain measured results. Final validation is pending in Block E. Earlier trial results below are reference values until reproduced.
+Blocks A–E are complete. [Final validation](#final-validation) includes measured commands and sector times. Earlier trial results below are reference values until reproduced.
 
 - [x] Setup — verified the `4sc000-mariokart` environment and documentation commit `9830c03`.
 - [x] A — reproduced all three baseline times.
@@ -23,8 +23,10 @@ All six laps finished on track. The planner saved **4.08%** overall. Circuit 3 h
 - [x] C — ran all eight settings across three circuits. Six met the 0.20 m margin. Retain the controller defaults of 8.0 m/s² lateral acceleration and 6.0 m/s² braking.
 - [x] C — documented in `5cb7a41`.
 - [x] D — tested eight steering configurations. Keep 4 m steering preview at 8 m/s² lateral budget.
-- [ ] Commit `assignment-runbook.md` — `docs: quantify steering preview trade-offs across all three circuits`
-- [ ] Next — Block E. Verify the final commands, lap times and trajectories.
+- [x] D — documented in `0f83817`.
+- [x] E — froze controller `04f1ae6` unchanged. All three laps passed. Total 92.64 s.
+- [ ] Commit `assignment-runbook.md` and `figures/results.png` — `docs: validate 92.64 s controller and compare lap trajectories and speeds`
+- [ ] Next — Block F. Consolidate the verified draft into `REPORT.md`.
 
 Course references — [index](notes/course-index.md) and [methodology](notes/course-methodology-context.md).
 
@@ -173,25 +175,59 @@ for budget, preview in product((7, 8), (3, 4, 5, 6)):
 
 ## 7. Block E: freeze and validate (15 min)
 
-1. Confirm the defaults in `mariokart.py` are the winners:
-   - `a_lat_max=8.0`, `a_dec=6.0`, `look_ahead=4.0`, `v_top=20.0`, `speed_look=4.0`, `ds=0.5`
-2. Run the three circuits from the CLI (no arguments except the track):
-   ```bash
-   python mariokart.py --track 1 --no-animate
-   python mariokart.py --track 2 --no-animate
-   python mariokart.py --track 3 --no-animate
-   ```
-   Expect 28.86, 31.76, 32.02 s, each "finished" and inside the track.
-3. Check the input limits. The planner clips steering to ±25° and acceleration to −6…+4 m/s² by design. Confirm by reading `time_optimal_controller`: both `np.clip` calls are there.
-4. Make the figure for the report and video:
-   ```bash
-   python plot_results.py
-   ```
-   It writes `figures/results.png`: the trajectories against the baseline (top) and the speed against time (bottom).
-5. Confirm the figure is correct. The planner trajectories should sit inside the black boundaries.
-6. Commit: "planner frozen: 92.64 s". This is the version you report.
+### Final validation
 
-**Checkpoint:** the frozen commit reproduces 92.64 s from the CLI.
+**What was frozen?** The simulator and tracks at `0f83817` match `04f1ae6`. Both sweeps supported the existing defaults. The lateral budget is 8 m/s², braking magnitude 6 m/s², speed ceiling 20 m/s, grid spacing 0.5 m and both previews 4 m.
+
+**Independent check.** All three default CLI runs reproduced the selected times. A second run recorded every command before integration and checked completion, track bounds, steering within ±25° and acceleration within [−6, 4] m/s². All 4,635 planner commands passed. The tightest clearance was 0.2446 m on circuit 3.
+
+| Circuit | Time (s) | Excursion (m) | Commands | Steering range (°) | Acceleration range (m/s²) | Peak longitudinal speed (m/s) |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 28.86 | 3.2822 | 1,444 | −22.12 to 7.80 | −6.00 to 4.00 | 18.42 |
+| 2 | 31.76 | 3.4116 | 1,589 | −10.54 to 18.70 | −6.00 to 4.00 | 19.89 |
+| 3 | 32.02 | 3.7554 | 1,602 | −15.57 to 14.77 | −5.15 to 4.00 | 16.72 |
+
+**Where did the time change?** We compared elapsed times over equal quarters of centreline distance. Each split uses the first sample reaching the threshold and the simulator's reported finish time. Positive values mean the planner was faster. Split resolution is 0.02 s.
+
+| Circuit | 0–25% (s) | 25–50% (s) | 50–75% (s) | 75–100% (s) | Net saved (s) |
+|---|---:|---:|---:|---:|---:|
+| 1 | −0.32 | +0.82 | +0.08 | 0.00 | +0.58 |
+| 2 | +1.78 | −0.18 | +0.32 | +0.14 | +2.06 |
+| 3 | +0.42 | +0.14 | +0.36 | +0.38 | +1.30 |
+
+**Reproduce** in the course environment. The first three commands use the default controller. The last regenerates the figure.
+
+```bash
+python mariokart.py --track 1 --no-animate
+python mariokart.py --track 2 --no-animate
+python mariokart.py --track 3 --no-animate
+python plot_results.py
+```
+
+The following diagnostic runs in memory from the repository root.
+
+```python
+import numpy as np
+import mariokart as mk
+
+for i in (1, 2, 3):
+    splits = []
+    for ctl in (mk.baseline_controller, mk.time_optimal_controller):
+        log = []
+        def record(state, s, grid, points, **kw):
+            delta, ax = ctl(state, s, grid, points, **kw)
+            log.append((s/grid[-1], state[3], np.degrees(delta), ax))
+            return delta, ax
+        r = mk.simulate(i, record, animate=False)
+        s, v, d, a = np.array(log).T
+        assert r["finished"] and r["on_track"]
+        assert np.all(abs(d) <= 25) and np.all((-6 <= a) & (a <= 4))
+        times = [0] + [np.flatnonzero(s >= q)[0]*mk.DT for q in (.25,.5,.75)] + [r["lap_time"]]
+        splits.append(np.diff(times))
+        print(i, ctl.__name__, len(log), r["lap_time"], r["max_excursion"],
+              d.min(), d.max(), a.min(), a.max(), v.max())
+    print("Quarter gains (s)", splits[0]-splits[1])
+```
 
 ## 8. Block F: report (30 min)
 
@@ -207,7 +243,7 @@ At each 0.02 s step the controller reads the reference 4 m ahead. It multiplies 
 
 The speed calculation uses a simplified longitudinal model. Following the verification principle in [Unit 9, §5.2](notes/course-methodology-context.md), we evaluate the resulting feedback controller in the supplied nonlinear simulator. This matters because the speed calculation alone cannot establish that the kart stays inside the track.
 
-### Results through Block D
+### Final results
 
 | Circuit | Baseline (s) | Planner (s) | Saved (s) | Baseline excursion (m) | Planner excursion (m) |
 |---|---:|---:|---:|---:|---:|
@@ -217,6 +253,14 @@ The speed calculation uses a simplified longitudinal model. Following the verifi
 | **Total time / worst excursion** | **96.58** | **92.64** | **3.94** | **3.65** | **3.76** |
 
 All six laps finished on track. The planner reduced total time by 4.08%. Circuit 2 contributed 2.06 s, just over half the gain, while reducing peak excursion by 0.23 m. Circuit 3 was the limiting case. Its peak excursion rose by 0.11 m, leaving 0.24 m clearance. Both steering preview and speed control changed from baseline, so the comparison cannot isolate their individual contributions.
+
+![Trajectories and longitudinal speed versus time for the baseline and planner](figures/results.png)
+
+*Figure 1. The top row compares paths against the black track boundaries. The lower row shows longitudinal speed against elapsed time. Red denotes the planner and grey the baseline.*
+
+The early speed peak on circuit 2 reached 19.89 m/s, compared with a baseline peak of 12.09 m/s. Comparing the cars at equal centreline distances showed that the planner gained 1.78 s in the first quarter and lost 0.18 s in the second. On circuit 1 it recovered a 0.32 s opening deficit by gaining 0.82 s in the second quarter. Circuit 3 improved in every quarter despite having the smallest boundary margin.
+
+All 4,635 planner commands satisfied the input bounds. Steering ranged from −22.12° to 18.70°. Acceleration reached both limits, −6 and +4 m/s². The simulator measured a maximum excursion of 3.7554 m, leaving 0.2446 m at the closest sampled point.
 
 ### Parameter choice and limitations
 
@@ -235,7 +279,7 @@ Use controller revision `04f1ae6` and the environment in `environment.yaml`. Act
 ### Before transferring to REPORT.md
 
 - [x] D — steering comparison and choice documented.
-- [ ] E — verify the final revision, input extrema and excursions. Use the speed and trajectory plots to locate gains and losses.
+- [x] E — verified command limits and track clearance, inspected the figure and measured gains by quarter.
 - [ ] F — reconcile the tables with the final run, include the figure and revision, then transfer the verified sections to `REPORT.md`.
 
 ## 9. Block G: video (40 min)
