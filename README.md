@@ -25,6 +25,7 @@ Run these commands from the root. Each writes or replaces the output listed besi
 | Command | Output |
 |---|---|
 | `PYTHONPATH=submission python -m experiments.doe` | `experiments/doe_results.csv` for the braking sweep |
+| `PYTHONPATH=submission python -m experiments.controller_figures` | Steering, offset and speed planning figures in `figures/` |
 | `PYTHONPATH=submission python -m experiments.plot_results` | `figures/results.png` |
 | `PYTHONPATH=submission python -m experiments.make_track_figures --combined` | Track PDFs and MATLAB geometry exports in `figures/` |
 | `(cd figures && python ../submission/test_mariokart.py)` | Geometry checks, supplied baseline and stub and `figures/trajectories.png` |

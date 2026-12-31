@@ -5,161 +5,173 @@ Date: {{BUILD_DATE}}
 
 **4SC000 · Assignment 1 · Eindhoven University of Technology**
 
-One feedback controller completed all three circuits in **92.64 s**, improving on the supplied baseline by **3.94 s (4.08%)**. The largest gain came on circuit 2, where the kart could accelerate well above the baseline target early in the lap. Circuit 3 determined how little clearance we could afford.
+## 1. Problem formulation
 
-| Circuit         |    Baseline (s) |     Planner (s) |      Saved (s) | Peak excursion (m) |
-| :-------------- | --------------: | --------------: | -------------: | -----------------: |
-| 1               |           29.44 |           28.86 |           0.58 |             3.2822 |
-| 2               |           33.82 |           31.76 |           2.06 |             3.4116 |
-| 3               |           33.32 |           32.02 |           1.30 |             3.7554 |
-| **Total** | **96.58** | **92.64** | **3.94** |                    |
+The objective is to minimise the combined lap time $T_1+T_2+T_3$ using one controller for all three circuits [1]. The controller has access to the full centreline of each circuit. It must keep the kart within 4 m of that line while limiting steering to $\pm25^\circ$ and commanded acceleration to $[-6,4]$ m/s².
 
-## Objective and constraints
+The supplied baseline completes all three laps in **96.58 s**. It uses the geometry of the road to steer, but requests the same speed on a straight as in a tight bend. This difference between the steering and speed controls motivates the proposed design.
 
-The assignment [1] asks for one policy $\pi$ that minimises the sum of three lap times. Each lap starts from the supplied initial state and ends at the simulator's first valid finish crossing. For centreline $p_i$ and Cartesian position $P_i(t)$, the objective and track constraint are
+## 2. Baseline controller
 
-$$
-\min_\pi \sum_{i=1}^{3}T_i(\pi),\qquad
-\min_s\|P_i(t)-p_i(s)\|_2 \leq 4\ \mathrm{m}.
-$$
+Every 20 ms, the simulator finds the point on the centreline closest to the kart. The steering target lies 6 m farther along the curve from that point. The controller measures the angle between the current heading and the direction to the target, then doubles this angle and applies the steering limit.
 
-Steering is limited to $\pm25^\circ$ and commanded acceleration to $[-6,4]$ m/s². The same code and parameters apply to every circuit. The controller receives the centreline samples and progress along them, so it can anticipate a bend without identifying the circuit.
+![Circuit 2 at 25.24 s in the baseline run. The view is rotated to align the heading with the horizontal axis. The highlighted curve measures 6 m along the road.](figures/baseline-steering.png)
 
-## Design choice
+In Figure 1, the kart is 1.46 m from the centreline. The target lies $6.69^\circ$ to the left of the current heading, giving a steering command of about $13.38^\circ$.
 
-The baseline aims 6 m ahead and requests 12 m/s everywhere. That target leaves speed available on straights and gives no warning that the kart may need to brake before a tight turn. We use the centreline to compute a speed reference in advance and track it with feedback.
+The speed controller requests **12 m/s (43.2 km/h)**. For example, at 10 m/s the speed error is 2 m/s. A proportional gain of 2 produces the maximum acceleration command of 4 m/s², regardless of the curvature ahead.
 
-The key question is how fast the kart can travel **now** while still being able to slow down for the next bend. Unit 9 gives a useful way to express that question in distance coordinates.
+# 2.1. Effect of increasing the target speed
 
-# 1. From path geometry to speed
+Four trials varied the constant speed target while keeping the steering preview at 6 m.
 
-## Why square the speed?
+## Centreline offset and track clearance
 
-In Unit 9, method A [2], the path is fixed and its timing is free. Let $s$ denote arc length, $L$ the path length and $\kappa(s)$ its signed curvature. For forward motion, define $b(s)=\dot{s}^2$. The travel time is
+At each simulation step, the **centreline offset** is the shortest distance between the kart's reference point and the centreline. The largest offset over a lap is the **maximum excursion**. Both are distances measured in metres.
 
-$$
-T=\int_0^L \frac{ds}{\sqrt{b(s)}}.
-$$
+The **clearance** is the distance remaining before the 4 m limit. At the 1.46 m offset in Figure 1, the clearance is 2.54 m. A negative clearance invalidates the lap, even if the kart immediately returns inside the boundary.
 
-Larger $b$ reduces travel time wherever the constraints allow it. By the chain rule, $db/dt=2\dot{s}\ddot{s}$ and $db/dt=b'(s)\dot{s}$. For $\dot{s}>0$ this gives
+![Centreline offset through the same bend on circuit 2. The horizontal axis measures progress along the road. The vertical axis measures distance away from its centreline.](figures/baseline-offset.png)
 
-$$
-a_{\mathrm{tan}}=\tfrac12 b'(s),\qquad
-|a_{\mathrm{lat}}|=|\kappa(s)|b(s).
-$$
+## Constant-speed trials
 
-The first relation bounds how quickly squared speed may change with distance. The second gives a speed ceiling at each location. For lateral budget $A$ and top speed $V$, we initialise each grid point with
+| Target (m/s) | Total time (s) | Maximum excursion (m) | Valid laps |
+|---:|---:|---:|---:|
+| 12.0 | 96.58 | 3.6494 | 3 of 3 |
+| 12.5 | 95.40 | 4.0023 | 2 of 3 |
+| 13.0 | 94.62 | 4.3709 | 0 of 3 |
+| 14.0 | 93.92 | 5.0018 | 0 of 3 |
 
-$$
-b_i^{\mathrm{cap}}=\min\left(V^2,\frac{A}{|\kappa_i|}\right).
-$$
+Raising the target by just 0.5 m/s reduced the recorded total by 1.18 s. On circuit 2, however, the peak offset reached 4.00228 m. The excess was approximately **0.00228 m, or 2.28 mm**. The simulator checks the unrounded value. This small difference determines validity in the model, without implying millimetre accuracy on a real track.
 
-On a straight the curvature term imposes no limit. With $A=8$ m/s² and $V=20$ m/s, a 12.5 m radius bend limits the reference to $\sqrt{8\times12.5}=10$ m/s. Doubling the radius increases speed by a factor of $\sqrt{2}$.
+A variable target allows higher speeds on straights and lower speeds in bends.
 
-## How this relates to the Unit 9 example
+# 3. Unit 9 and time-optimal path following
 
-The companion notebook [3] searches a position–speed grid by dynamic programming. It minimises the number of fixed time steps from rest to rest under speed, acceleration and centripetal constraints. We borrow the physical constraints and the separation of geometry from timing.
+The course also provides a starter controller that reduces speed for the tightest bend in a short preview window. Its target cannot exceed 12 m/s, even on a long straight. The starter completed the three circuits in 106.32 s, 9.74 s slower than the baseline.
 
-Our controller samples **distance** at fixed intervals and propagates speed bounds twice. It allows a moving finish. The actual kart can deviate from the reference path, so the fixed-path calculation alone cannot establish feasibility or minimum time for the full vehicle.
-
-# 2. Planning and feedback
-
-## Two passes over the centreline
-
-The controller samples the centreline every $h=0.5$ m and estimates curvature with the supplied helper using a 1 m offset. Starting with the local caps, it applies the following updates in squared-speed form. The code stores speed and takes the square root after each update.
-
-**Forward pass.** With available acceleration $a_+=4$ m/s², each point must be reachable from its predecessor.
+Unit 9 presents a different formulation [2]. For a fixed geometric path of length $L$, the remaining decision is how quickly to traverse each part of it. If $s$ denotes distance along the path and $v(s)$ denotes forward speed, the travel time is
 
 $$
-b_i\leftarrow\min(b_i,\ b_{i-1}+2a_+h).
+T=\int_0^L \frac{ds}{v(s)}.
 $$
 
-**Backward pass.** With braking magnitude $a_-=6$ m/s², the kart must be able to decelerate to the speed at the next point.
+The submitted controller takes the supplied centreline as the planning path. Each position receives its own speed reference. The steering controller then attempts to follow the path while the speed controller tracks that reference.
+
+## 4. Mathematical formulation
+
+On a bend of radius $R$, the magnitude of lateral acceleration is $v^2/R$. The corresponding expression for a path of varying curvature $\kappa(s)$ is $|\kappa(s)|v^2$. For a lateral acceleration budget $A$ and a speed ceiling $V$, the local speed limit is
 
 $$
-b_i\leftarrow\min(b_i,\ b_{i+1}+2a_-h).
+v_{\mathrm{limit}}(s)=\min\left(V,\sqrt{A/|\kappa(s)|}\right).
 $$
 
-For example, slowing from 16 to 10 m/s at 6 m/s² takes $(16^2-10^2)/(2\times6)=13$ m. A controller looking only 4 m ahead for curvature would see this bend too late. Here the backward pass has already lowered the reference upstream, before the feedback loop looks it up.
+For example, on a bend of radius 12.5 m, raising speed from 10 to 12 m/s increases lateral acceleration from 8 to 11.52 m/s². A **20% speed increase** therefore requires **44% more lateral acceleration** on the same line. With $A=8$ m/s² the local limit is 10 m/s. On a straight, the 20 m/s ceiling applies.
 
-The planner duplicates the grid, sets the first speed to zero and retains the second lap. This reduces the effect of the artificial start on the reference. The simulator still starts at 0.1 m/s. The profile is cached while the geometry and tuning stay unchanged.
-
-## Feedback every 20 ms
-
-Let $e_\psi$ be the wrapped angle from the kart heading to the line joining its position to a centreline point 4 m ahead. Steering uses the supplied heading-error law. Speed feedback compares longitudinal speed $v_x$ with the interpolated reference another 4 m along the centreline from current progress.
+The squared-speed variable $b(s)=v(s)^2$ from Unit 9 also simplifies longitudinal planning. Since $ds/dt=v$, the chain rule gives
 
 $$
-\delta=\mathrm{clip}(2e_\psi,-25^\circ,25^\circ),\qquad
-a_x=\mathrm{clip}(2(v_{\mathrm{ref}}-v_x),-6,4).
+\frac{db}{ds}=2v\frac{dv}{ds}=2\frac{dv}{dt}=2a_{\mathrm{tan}}.
 $$
 
-The two previews have different jobs. Steering preview changes the target point and therefore the driven path. Speed preview anticipates the response time of the speed loop. The speed lookup wraps at the finish line.
+Over a distance $h$ with constant tangential acceleration $a$, this becomes $b_{i+1}=b_i+2ah$. The same relation determines how far the kart can accelerate after a turn and how early it must brake before the next one.
 
-# 3. Choosing the parameters
+# 5. Controller implementation
 
-## Selection rule
+The Unit 9 example [3] uses dynamic programming on a position–speed grid for a rest-to-rest manoeuvre. A lap permits a moving finish. The submitted controller instead applies two passes along the centreline, sampled every 0.5 m.
 
-Each candidate ran on all three circuits. We rejected incomplete or off-track laps, then required an additional 0.20 m of clearance. This reserve is a design choice. The assignment itself allows excursions up to 4 m. We ranked remaining candidates by total time, using unrounded measurements for the checks.
+**Forward pass.** Starting from the local speed limits, each squared speed is capped at $b_{i-1}+2(4)h$. This limits the increase to what the kart can reach with 4 m/s² of acceleration over one step.
 
-## Stage 1 · Cornering and braking
+**Backward pass.** Working back from the next point, each squared speed is capped at $b_{i+1}+2(6)h$. This leaves enough distance to reach the next speed limit with a braking magnitude of 6 m/s² in the planning model.
 
-With both previews at 4 m, we tested four lateral budgets and two braking magnitudes. Six of eight settings passed both checks. At a lateral budget of 8 m/s², raising planned braking from 5 to 6 m/s² saved 0.24 s while reducing clearance from 0.29 to 0.24 m.
+![Circuit 2. The planned speed begins to fall near 72 m, roughly 19 m before the local limit drops. The shaded gap shows the effect of planning ahead.](figures/speed-plan.png)
 
-Increasing the budget to 8.5 m/s² at the higher braking setting saved a further 0.26 s entirely on circuit 1. Circuit 3 gained no time and exceeded the boundary by 0.011 m. Reducing braking to 5 m/s² restored validity but left just 0.03 m. We retained **8 m/s² lateral and 6 m/s² braking**.
+## Braking distance and feedback preview
 
-## Stage 2 · Steering preview
+Slowing from 16 to 10 m/s with a constant deceleration of 6 m/s² requires
 
-At the selected braking setting we tested steering previews from 3 to 6 m at two lateral budgets. The table shows the higher budget. Appendix A includes both sweeps.
+$$
+d=\frac{16^2-10^2}{2\times6}=13\ \mathrm{m}.
+$$
 
-| Preview (m) | Total (s) | Clearance (m) | Outcome        |
-| ----------: | --------: | ------------: | :------------- |
-|           3 |     92.92 |          0.80 | More clearance |
-|           4 |     92.64 |          0.24 | Selected       |
-|           5 |     92.30 |          0.05 | Below reserve  |
-|           6 |     91.84 |        −0.16 | Off track      |
+Although the speed controller reads the plan just 4 m ahead, the backward pass has already accounted for the bend. At 13 m before entry, the lookup falls 9 m before the bend, where the braking bound is $\sqrt{10^2+2(6)(9)}=14.42$ m/s. A kart travelling at 16 m/s therefore receives a braking command at that point.
 
-At 4 m, circuit 2 gained 0.32 s relative to 3 m, offset by a 0.02 s loss on each other circuit. At 5 m the controller saved another 0.34 s but left only 0.046 m on circuit 3. At 6 m both circuits 2 and 3 left the track. The lower lateral budget passed at every preview, but its best time was 93.12 s.
+The planner computes two laps and retains the second to reduce the influence of starting the calculation at rest. Every 20 ms, feedback uses twice the difference between the interpolated reference and longitudinal speed, clipped to the input limits. Steering retains the baseline law with a separately tuned preview.
 
-# 4. Where the time changed
+# 6. Design of experiments
 
-![Planner (red) and baseline (grey). The upper panels show trajectories between track boundaries. The lower panels show longitudinal speed against elapsed time.](figures/results.png)
+Each experiment varied two parameters while holding the others fixed. Every combination ran on all three circuits. The selection rule excluded incomplete or off-track laps, then required at least **0.20 m of clearance** on every circuit. This additional reserve is a design choice. Among qualifying configurations, the lowest combined lap time determined the selection.
 
-## Comparing the same stretch of road
+## Experiment 1. Corner speed and braking
 
-The karts reach each bend at different times. To compare corresponding sections, we recorded the first sample reaching 25%, 50% and 75% of centreline length, then used the simulator finish time. Positive values below are seconds saved against baseline. Timing resolution is 0.02 s.
+The first experiment paired four lateral acceleration budgets (7, 7.5, 8 and 8.5 m/s²) with two braking magnitudes (5 and 6 m/s²). Both previews remained at 4 m. The smaller braking magnitude calls for earlier braking. The larger one uses the full available command in the planning model.
 
-| Circuit | First quarter | Second | Third | Fourth | Total |
-| :------ | ------------: | -----: | ----: | -----: | ----: |
-| 1       |        −0.32 |   0.82 |  0.08 |   0.00 |  0.58 |
-| 2       |          1.78 | −0.18 |  0.32 |   0.14 |  2.06 |
-| 3       |          0.42 |   0.14 |  0.36 |   0.38 |  1.30 |
+At a lateral budget of 8 m/s², increasing planned braking from 5 to 6 m/s² saved 0.24 s. Clearance fell from 0.29 to 0.24 m, still above the reserve.
 
-Circuit 2 accounts for 52% of the total gain. Its early speed peak reached 19.89 m/s, versus a baseline peak of 12.09 m/s. The first quarter alone saved 1.78 s. Circuit 1 started more slowly but recovered the deficit in its second quarter. Circuit 3 improved in all four quarters while leaving the smallest clearance.
+At 8.5 m/s² with full braking, circuit 1 gained another 0.26 s. Circuit 3 gained no time and exceeded the boundary by 11 mm. Gentler braking restored validity but left just 3 cm. The selected settings were therefore **8 m/s² lateral acceleration and 6 m/s² braking**. Appendix A lists both experiments in full.
 
-# 5. What explains the improvement?
+## Experiment 2. Steering preview
 
-## Separating steering and speed control
+The second experiment tested steering previews from 3 to 6 m at lateral budgets of 7 and 8 m/s². Planned braking remained at 6 m/s² and speed preview at 4 m. The table shows the results at the higher budget.
 
-The final controller changes two things at once. We reran both speed laws at both steering previews to isolate the effect of each change. The planned speed lookup stayed at 4 m throughout.
+| Steering preview | Total at 8 m/s² | Clearance | Decision |
+|---:|---:|---:|:---|
+| 3 m | 92.92 s | 0.80 m | More room |
+| 4 m | 92.64 s | 0.24 m | Selected |
+| 5 m | 92.30 s | 0.05 m | Below reserve |
+| 6 m | 91.84 s | −0.16 m | Off track |
 
-| Speed target    | Steering (m) | Total (s) | Minimum clearance (m) |
-| :-------------- | -----------: | --------: | --------------------: |
-| Constant 12 m/s |            6 |     96.58 |                  0.35 |
-| Constant 12 m/s |            4 |     97.76 |                  0.39 |
-| Planned         |            4 |     92.64 |                  0.24 |
-| Planned         |            6 |     91.84 |                −0.16 |
+At the lower budget all four previews passed, but the quickest took 93.12 s. At the higher budget even a one-metre change mattered. Going from 4 to 5 m would save **0.34 s** and leave less than 5 cm on circuit 3.
 
-At constant target speed, shortening steering preview cost 1.18 s. With steering held at 4 m, changing to planned speed saved 5.12 s. Together these changes saved **5.12 − 1.18 = 3.94 s**. The fourth row shows why the effects depend on each other. Keeping the original steering preview with planned speed invalidated two laps.
+# 7. Lap times and track position
 
-## Verification and limitations
+| Circuit | Baseline (s) | Planner (s) | Saved (s) | Peak offset (m) |
+|:---|---:|---:|---:|---:|
+| 1 | 29.44 | 28.86 | 0.58 | 3.2822 |
+| 2 | 33.82 | 31.76 | 2.06 | 3.4116 |
+| 3 | 33.32 | 32.02 | 1.30 | 3.7554 |
+| **Total** | **96.58** | **92.64** | **3.94** | |
 
-Following the simulation check discussed in Unit 9 [4], we evaluated the controller in the supplied nonlinear bicycle model. Its state is $(X,Y,\psi,v_x,v_y,r)$, comprising position, heading, body-frame velocities and yaw rate. Lateral tyre forces and yaw couple the motion, so commanded acceleration can differ from the rate of change of $v_x$. Likewise $v_x$ only approximates progress along the centreline.
+![Paths and speed over time. Red shows the planner and grey the baseline.](figures/results.png)
 
-All 4,635 planner commands passed the input checks. Steering ranged from −22.12° to 18.70° and acceleration reached both limits. The smallest sampled clearance was 0.2446 m. The lateral budget constrains a reference based on centreline curvature. It provides no guarantee about actual lateral acceleration, continuous clearance between samples or performance on unseen tracks.
+Circuit 2’s early peak reaches **19.89 m/s** against a baseline peak of 12.09 m/s. The karts reach bends at different times, so the table compares equal quarters of centreline distance. Positive values indicate seconds saved.
 
-## Conclusion
+| Circuit | First quarter | Second | Third | Fourth |
+|:---|---:|---:|---:|---:|
+| 1 | −0.32 | 0.82 | 0.08 | 0.00 |
+| 2 | 1.78 | −0.18 | 0.32 | 0.14 |
+| 3 | 0.42 | 0.14 | 0.36 | 0.38 |
 
-The selected controller traded 0.34 s against the faster 5 m preview to retain the chosen reserve. The result is the fastest qualifying setting in these sweeps. A useful next experiment would vary the driven line within the track and repeat the same clearance checks, especially on circuit 3.
+Circuit 2 saves **1.78 s in the first quarter alone**. Circuit 1 recovers its opening loss in the second quarter. Circuit 3 gains in every quarter but comes closest to the edge.
+
+# 8. Discussion and limitations
+
+## Contributions of steering and speed planning
+
+The planner reduced total time from 96.58 to 92.64 s, a **4.08% improvement**. A separate comparison varied steering preview and speed control independently.
+
+| Speed target | Steering preview | Total | Clearance |
+|:---|---:|---:|---:|
+| Constant 12 m/s | 6 m | 96.58 s | 0.35 m |
+| Constant 12 m/s | 4 m | 97.76 s | 0.39 m |
+| Planned | 4 m | 92.64 s | 0.24 m |
+| Planned | 6 m | 91.84 s | −0.16 m |
+
+Shortening the steering preview alone **cost 1.18 s**. At the same 4 m preview, switching to planned speeds **saved 5.12 s**. Together, the two changes saved 3.94 s. Keeping the original 6 m steering preview with planned speeds sent the kart off track twice.
+
+The difference between peak speed and lap time explains part of the modest gain. The kart can approach 20 m/s for short stretches, but it also spends time below the baseline speed before bends. It loses time in two of the twelve quarters. A peak speed tells us little about the time saved over a lap.
+
+## Scope for further improvement
+
+The 5 m setting completed three valid laps in 92.30 s. Retaining the 0.20 m reserve cost 0.34 s and provided roughly 20 cm more clearance. Accepting the smaller clearance would raise the improvement to 4.43%.
+
+A 10% improvement would require about **86.92 s**, another 5.72 s faster than the selected result. The experiments establish the best qualifying configuration within the tested combinations. They do not establish a lower bound on lap time.
+
+## Limits of centreline planning
+
+Steering can take the kart across a bend on a different radius from the centreline. The lateral budget therefore limits the planned speed without guaranteeing the actual lateral acceleration. A further experiment could optimise the path within the track boundaries and measure the resulting clearance on all three circuits.
+
+The main trade-off occurred across circuits. **Circuit 2 contributed 52% of the total time saved, while circuit 3 determined the minimum clearance.** A design selected on circuit 2 alone would have missed the limiting case.
 
 # Appendix A. Experiment tables
 
@@ -183,7 +195,9 @@ Each entry gives **total seconds / minimum clearance in metres**. Negative clear
 |                    5 |   93.50 / 0.59 |           92.30 / 0.05 |
 |                    6 |   93.12 / 0.34 |         91.84 / −0.16 |
 
-## A3. Command limits by circuit
+## A3. Input constraints
+
+Following Unit 9 [4], verification used the supplied nonlinear bicycle simulator. Lateral tyre forces and yaw affect the kart’s longitudinal speed, so the commanded acceleration can differ from the actual change in speed. All 4,635 commands recorded before integration satisfied the input bounds.
 
 | Circuit | Commands |    Steering (°) | Acceleration (m/s²) |
 | :------ | -------: | ---------------: | -------------------: |
@@ -206,9 +220,13 @@ The four combinations in Section 5 separate the effect of steering preview from 
 
 With a 4 m steering preview, speed planning saved 0.98 s on circuit 1, 2.44 s on circuit 2 and 1.70 s on circuit 3. The improvement on circuit 2 accounted for nearly half of the 5.12 s gain at this fixed preview.
 
-## Why the fastest combination failed
+## Boundary violations at 6 m preview
 
 Extending the planned controller’s steering preview from 4 to 6 m saved only 0.02 s on circuit 1. The apparent gains of 0.44 s and 0.34 s on the other two circuits came with peak excursions of 4.162 m and 4.074 m. Both exceeded the 4 m limit. The recorded times show when the kart crossed the finish line, but neither lap qualifies for the combined score.
+
+## Scope of validation
+
+The simulator checks the distance from the kart to the centreline at each integration step. The smallest measured clearance was 0.2446 m. The 0.20 m reserve is a selection rule. It gives no guarantee about clearance between samples or under disturbances. Tuning and evaluation used the same three circuits. Performance on unfamiliar tracks remains untested.
 
 ## Course references
 

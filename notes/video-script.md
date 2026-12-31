@@ -1,16 +1,16 @@
 # Mario Kart challenge · recording script
 
-Aim for 3 minutes 40 seconds including pauses. The assignment limit is 4 minutes. Read only the quoted paragraphs. The cues refer to the [report](../submission/REPORT.pdf) and [comparison figure](../figures/results.png). Zoom in on the relevant panel before recording.
+Aim for 3 minutes 40 seconds including pauses. The assignment limit is 4 minutes. Use these as optional prompts and explain the report in your own words. The cues refer to the [report](../submission/REPORT.pdf) and [comparison figure](../figures/results.png). Zoom in on the relevant panel before recording.
 
 ## 0:00–0:25 · One controller, three circuits
 
-*Show the three track outlines and the totals from page 1.*
+*Open the submission folder, then show the constant-speed experiment on page 2.*
 
 > How early should a kart start braking for a bend? I used one controller to minimise total time on three circuits. The kart had to stay within four metres of the centreline and obey steering and acceleration limits.
 
 ## 0:25–1:00 · Why squared speed helps
 
-*Show the Unit 9 equations on page 2. Point to curvature, then the speed cap.*
+*Show the Unit 9 equations on page 3. Point to curvature, then the speed cap.*
 
 > I started with Unit Nine’s idea of separating the shape of the path from the timing. How fast could I follow each part of the centreline?
 >
@@ -18,7 +18,7 @@ Aim for 3 minutes 40 seconds including pauses. The assignment limit is 4 minutes
 
 ## 1:00–1:40 · How a four-metre preview can handle thirteen metres of braking
 
-*Show the two passes on page 3. Pause on the worked example.*
+*Show the two passes on page 4. Pause on the worked example.*
 
 > Imagine approaching that bend at sixteen metres per second. With six metres per second squared of braking, slowing down to ten takes thirteen metres. My speed controller looks only four metres ahead. How does it brake in time?
 >
@@ -26,7 +26,7 @@ Aim for 3 minutes 40 seconds including pauses. The assignment limit is 4 minutes
 
 ## 1:40–2:15 · Choosing the steering preview
 
-*Show the preview table on page 4. Highlight the 4 m and 5 m rows.*
+*Show the preview table on page 5. Highlight the 4 m and 5 m rows.*
 
 > Steering has its own preview distance. I aim at a point ahead on the centreline and steer in proportion to the heading error.
 >
@@ -34,7 +34,7 @@ Aim for 3 minutes 40 seconds including pauses. The assignment limit is 4 minutes
 
 ## 2:15–2:55 · Where the time came from
 
-*Show the full results figure, then zoom into the lower middle panel. Display the lap times from page 1 alongside the figure if space permits.*
+*Show the full results figure, then zoom into the lower middle panel. Display the lap times from page 6 alongside the figure if space permits.*
 
 > Red is my controller. Grey is the baseline, targeting twelve metres per second. Look at the first speed peak on circuit two. The kart reaches nearly twenty metres per second, then brakes sharply.
 >
@@ -42,7 +42,7 @@ Aim for 3 minutes 40 seconds including pauses. The assignment limit is 4 minutes
 
 ## 2:55–3:40 · What the comparison establishes
 
-*Show the four rows on page 6. End on 96.58 s → 92.64 s.*
+*Show the four rows on page 7. End on 96.58 s → 92.64 s.*
 
 > To separate the two changes, I tried shorter steering preview with the original speed target. That actually cost just over a second. Keeping steering fixed and switching to planned speeds then saved just over five seconds. Together, the changes brought the total from 96.58 to 92.64 seconds, about four percent faster.
 >

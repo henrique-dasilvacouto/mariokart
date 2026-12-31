@@ -1,0 +1,116 @@
+"""Reproduce the controller diagrams with PYTHONPATH=submission python -m experiments.controller_figures."""
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+import mariokart as mk
+from time_optimal_controller import time_optimal_controller
+
+TEAL, ORANGE, INK = "#087777", "#c84c1c", "#223747"
+plt.rcParams.update({"font.size": 12, "text.color": INK, "axes.labelcolor": INK,
+                     "axes.spines.top": False, "axes.spines.right": False})
+
+
+def save(fig, name):
+    fig.savefig(f"figures/{name}.png", dpi=210, bbox_inches="tight", pad_inches=0.08)
+    plt.close(fig)
+
+
+def baseline(target):
+    samples = []
+
+    def record(state, s, grid, points, **kwargs):
+        samples.append((s, *state[:3]))
+        return mk.baseline_controller(state, s, grid, points, **kwargs)
+
+    mk.simulate(2, record, vx_ref=target)
+    return np.array(samples)
+
+
+def steering(track, samples):
+    # Rotate the actual lap sample so that the kart faces right.
+    s, x, y, heading = samples[1262]
+    c, u = np.cos(heading), np.sin(heading)
+    rotation = np.array([[c, -u], [u, c]])
+
+    def local(points):
+        return (points - [x, y]) @ rotation
+
+    def centre(offset):
+        return local(mk.interp_track(s + offset, track["s_dist"], track["waypts"]))
+
+    fig, ax = plt.subplots(figsize=(10, 4))
+    left, right = [local(np.column_stack(track[key])) for key in ("left", "right")]
+    ax.fill(*np.vstack([left, right[::-1]]).T, color="#eaf1f3")
+    for edge in (left, right):
+        ax.plot(*edge.T, color=INK, lw=1.6)
+    ax.plot(*centre(np.linspace(-10, 15, 180)).T, "--", color="#647989", lw=1.6)
+    ax.plot(*centre(np.linspace(0, 6, 70)).T, color=TEAL, lw=3)
+    foot, target = centre(0), centre(6)
+    ax.plot([0, foot[0]], [0, foot[1]], color=INK, lw=2)
+    ax.scatter(*foot, color=TEAL, zorder=5)
+    ax.annotate("", (8, 0), (0, 0), arrowprops=dict(arrowstyle="->", lw=2, color=INK))
+    ax.plot([0, target[0]], [0, target[1]], color=ORANGE, lw=2)
+    ax.scatter(*target, color=ORANGE, s=70, zorder=6)
+    ax.scatter(0, 0, color=INK, s=85, zorder=6)
+    angle = np.linspace(0, np.arctan2(target[1], target[0]))
+    ax.plot(3.2*np.cos(angle), 3.2*np.sin(angle), color=ORANGE, lw=2)
+    ax.annotate("6.69° heading error", (3.2, 0.21), (1.0, 1.65),
+                arrowprops=dict(arrowstyle="-", color=ORANGE), color=ORANGE)
+    ax.text(-1.35, 0.28, "Kart", weight="bold")
+    ax.text(6.4, 0.55, "Target", color=ORANGE, weight="bold")
+    ax.text(6.3, -0.55, "Heading")
+    ax.text(-0.15, -0.92, "1.46 m offset", ha="right")
+    ax.text(-3.7, -2.35, "Centreline")
+    ax.annotate("6 m along the centreline", centre(3), (1.3, -2.85),
+                arrowprops=dict(arrowstyle="-", color=TEAL), color=TEAL)
+    ax.set(xlim=(-4.4, 9.7), ylim=(-3.5, 2.85), aspect="equal")
+    ax.axis("off")
+    save(fig, "baseline-steering")
+
+
+def excursion(track, laps):
+    fig, ax = plt.subplots(figsize=(9, 3.1))
+    for target, samples, color in zip((12, 12.5), laps, (TEAL, ORANGE)):
+        s = samples[:, 0]
+        closest = mk.interp_track(s, track["s_dist"], track["waypts"])
+        distance = np.linalg.norm(samples[:, 1:3] - closest, axis=1)
+        ax.plot(s, distance, color=color, lw=2.3, label=f"{target} m/s target")
+        i = distance.argmax()
+        ax.scatter(s[i], distance[i], color=color, zorder=4)
+        ax.text(s[i]+0.45, distance[i] + (0.13 if target > 12 else -0.55),
+                f"{distance[i]:.4f} m", color=color, weight="bold")
+    ax.axhline(4, color=INK, ls="--", label="4 m limit")
+    ax.set(xlim=(257, 269), ylim=(0, 4.65), xlabel="Distance along circuit 2 (m)",
+           ylabel="Centreline offset (m)")
+    ax.legend(loc="lower center", ncol=3, fontsize=10)
+    save(fig, "baseline-offset")
+
+
+def profile(track):
+    grid, points = track["s_dist"], track["waypts"]
+    time_optimal_controller(mk.initial_state(track), 0, grid, points)
+    plan = time_optimal_controller._profile
+    s = plan["grid"]
+    curvature = mk.curvature_at_s(s, grid, points)
+    limit = np.minimum(20, mk.vmax_from_lateral_acc(curvature, 8))
+    fig, ax = plt.subplots(figsize=(9, 3.1))
+    ax.fill_between(s, plan["speeds"], limit, color="#e3eeee")
+    ax.plot(s, limit, "--", color=ORANGE, lw=1.8, label="Local speed limit")
+    ax.plot(s, plan["speeds"], color=TEAL, lw=2.5, label="Planned speed")
+    ax.text(3, 10.3, "Acceleration", color=TEAL)
+    ax.text(64, 10.3, "Braking", color=TEAL)
+    ax.set(xlim=(0, 145), ylim=(0, 22), xlabel="Distance along circuit 2 (m)",
+           ylabel="Speed (m/s)")
+    ax.legend(loc="lower left", ncol=2, fontsize=10)
+    save(fig, "speed-plan")
+
+
+if __name__ == "__main__":
+    circuit = mk.load_track(2)
+    reference = baseline(12)
+    steering(circuit, reference)
+    excursion(circuit, (reference, baseline(12.5)))
+    profile(circuit)

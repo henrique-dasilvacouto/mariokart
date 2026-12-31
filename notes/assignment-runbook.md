@@ -236,7 +236,20 @@ for i in (1, 2, 3):
 
 ## 8. Block F: report (30 min)
 
-The [technical report](../REPORT.md) supersedes the draft. The [eight-page PDF](../submission/REPORT.pdf) includes the Unit 9 derivation on page 2, the 13 m braking example on page 3 and the controlled comparison on page 6. Appendix A records both sweeps. Appendix B compares the four steering and speed combinations by circuit and lists the course sources. Run instructions live in the submission README.
+The [technical report](../REPORT.md) supersedes the draft. The [nine-page PDF](../submission/REPORT.pdf) includes the baseline steering diagram on page 1, the excursion comparison on page 2, Unit 9 on page 3, braking on page 4 and the controlled comparison on page 7. Appendix A records both sweeps. Appendix B compares the four steering and speed combinations by circuit and lists the course sources. Run instructions live in the submission README.
+
+### Why not raise the constant target?
+
+For the opening question on page 1, I reran the supplied baseline with its original 6 m preview. Pass each target as `vx_ref` to `simulate` with `baseline_controller`. Times below include the finish times of invalid laps for comparison only.
+
+| Target (m/s) | C1 (s) | C2 (s) | C3 (s) | Total (s) | Peak excursion (m) | Valid laps |
+|---:|---:|---:|---:|---:|---:|---:|
+| 12 | 29.44 | 33.82 | 33.32 | 96.58 | 3.6494 | 3 |
+| 12.5 | 29.08 | 33.38 | 32.94 | 95.40 | 4.0023 | 2 |
+| 13 | 28.82 | 33.10 | 32.70 | 94.62 | 4.3709 | 0 |
+| 14 | 28.64 | 32.84 | 32.44 | 93.92 | 5.0018 | 0 |
+
+At 12.5 m/s the CLI rounds circuit 2 to 4.00 m. The unrounded excursion invalidates the lap. This result depends on steering preview. At 4 m the same target passed with 0.0699 m clearance in 96.98 s, slower than the original baseline. The course starter controller also reproduced 106.32 s.
 
 ### Separating steering and speed
 
@@ -257,7 +270,7 @@ The [technical report](../REPORT.md) supersedes the draft. The [eight-page PDF](
 
 ## 9. Block G: video (40 min)
 
-Use the [recording script](video-script.md) for the speaking order, visual cues and timing. The target is 3:40 including pauses. Time a rehearsal before recording. The example on page 3 explains why a 4 m speed lookup can anticipate a bend requiring 13 m of braking.
+Start in Finder with the submission folder, then use the PDF questions as prompts. Pages 1–2 show baseline steering and excursion. Page 3 introduces Unit 9. Page 4 explains braking. Pages 5–7 cover tuning, gains and limitations. The [earlier script](video-script.md) is optional rehearsal material. Aim for 3:40.
 
 Keep the recording local at `submission/presentation.mp4`. Check the final export is at most 4:00 and that narration and plot labels remain clear after compression.
 
