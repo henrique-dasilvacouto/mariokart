@@ -25,8 +25,11 @@ All six laps finished on track. The planner saved **4.08%** overall. Circuit 3 h
 - [x] D — tested eight steering configurations. Keep 4 m steering preview at 8 m/s² lateral budget.
 - [x] D — documented in `0f83817`.
 - [x] E — froze controller `04f1ae6` unchanged. All three laps passed. Total 92.64 s.
-- [ ] Commit `assignment-runbook.md` and `figures/results.png` — `docs: validate 92.64 s controller and compare lap trajectories and speeds`
-- [ ] Next — Block F. Consolidate the verified draft into `REPORT.md`.
+- [x] E — committed in `a6573f4`. Replacing only the supplied controller in memory reproduced 28.86, 31.76 and 32.02 s, all valid. The rest of `mariokart.py` and all of `tracks.py` matched the supplied Python backup.
+- [ ] F — consolidate the verified draft into `REPORT.md` as supporting documentation.
+- [ ] G/H — prepare the standalone function and record the video. Check runtime, playback and Canvas instructions before submission.
+
+**Submission check** — `Project1_MarioKart_Challenge.pdf`, pp. 4–5, specifies the function and a video of at most four minutes on Canvas. The brief does not list a separate report. Video and discussion count for 30%, methodology 30%, performance 25% and code quality and reproducibility 15%. Performance is relative to other submissions.
 
 Course references — [index](notes/course-index.md) and [methodology](notes/course-methodology-context.md).
 
@@ -241,7 +244,9 @@ Every 0.5 m, the planner uses the approximation $a_y = v^2 |\kappa|$ to set a lo
 
 At each 0.02 s step the controller reads the reference 4 m ahead. It multiplies speed error by 2 and clips acceleration to −6 through +4 m/s². Steering is twice the wrapped heading error, clipped to ±25°.
 
-The speed calculation uses a simplified longitudinal model. Following the verification principle in [Unit 9, §5.2](notes/course-methodology-context.md), we evaluate the resulting feedback controller in the supplied nonlinear simulator. This matters because the speed calculation alone cannot establish that the kart stays inside the track.
+Unit 9, lecture slides “A. Time-optimal path following”, separates a fixed geometric path from its timing. With squared path speed $b(s)=\dot{s}^2$, tangential acceleration is $b'(s)/2$ and lateral acceleration magnitude is $|\kappa(s)|b(s)$. Our forward and backward bounds approximate the first relation on a distance grid. The curvature cap uses the second. The companion notebook `A_9_TimeOptimalPathSpeed.ipynb.pdf` uses dynamic programming for a rest-to-rest example. Our two passes generate a reference for a moving finish, and steering feedback can depart from the centreline. We therefore claim no global optimum for the kart.
+
+The speed calculation uses a simplified longitudinal model. Following the verification principle in Unit 9 notes (p. 7, discussion of Fig. 3), we evaluate the resulting feedback controller in the supplied nonlinear simulator. This matters because the speed calculation alone cannot establish that the kart stays inside the track.
 
 ### Final results
 
@@ -292,7 +297,7 @@ Target 3 minutes, which leaves margin under the 4-minute limit. Record the scree
 | 0:20–1:00 | Method | Curvature gives a speed limit. A forward pass for acceleration and a backward pass for braking. Pure-pursuit steering. Show the formula. |
 | 1:00–1:40 | Results | Show `figures/results.png`. Read the total: 92.64 s against the baseline's 96.58 s. |
 | 1:40–2:20 | Experiments | Show the stage-1 table. At 8.5 m/s², neither braking setting met our margin. Show the stage-2 table: look-ahead sets the excursion. |
-| 2:20–2:50 | Justification and limits | Link to course methods (U1 backward sweep, U9 iLQR structure, U9 simulate-to-verify). Limits: linear tyre, no grip cap, no racing line. |
+| 2:20–2:50 | Justification and limits | Explain Unit 9 fixed-path timing, squared speed and verification in the nonlinear simulator. Limits: linear tyre, no grip cap, no racing line. |
 | 2:50–3:00 | Close | Summary and the next step (collocation or iLQR). |
 
 Export as MP4 under 4 minutes and upload to Canvas.
@@ -301,7 +306,7 @@ Export as MP4 under 4 minutes and upload to Canvas.
 
 - `git status`: you should see only the intended changes. `trajectories.png` should be unchanged, since you did not run `test_mariokart.py`.
 - Run the three CLI commands from Block E once more. Same numbers.
-- Commit the report, the scripts (`doe.py`, `plot_results.py`), the templates, and the figure, as separate commits.
+- Check the submission contains the function and video. Confirm the uploaded function matches the validated version.
 - Check that `REPORT.md` contains the final table.
 
 ## 11. Rules that keep you on time
