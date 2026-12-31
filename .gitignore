@@ -12,3 +12,30 @@ env/
 
 # Backup copy of course-provided files (not versioned)
 _backup-provided-files/
+
+# Test, lint and tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Jupyter notebook checkpoints
+.ipynb_checkpoints/
+
+# Build and packaging output
+build/
+dist/
+*.egg-info/
+
+# Editor and IDE settings
+.vscode/
+.idea/
+*.swp
+
+# Local secrets and environment overrides
+.env
+.env.*
+
+# Logs
+*.log
