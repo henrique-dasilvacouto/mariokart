@@ -26,12 +26,13 @@ All six laps finished on track. The planner saved **4.08%** overall. Circuit 3 h
 - [x] D — documented in `0f83817`.
 - [x] E — froze controller `04f1ae6` unchanged. All three laps passed. Total 92.64 s.
 - [x] E — committed in `a6573f4`. Replacing only the supplied controller in memory reproduced 28.86, 31.76 and 32.02 s, all valid. The rest of `mariokart.py` and all of `tracks.py` matched the supplied Python backup.
+- [x] Repository layout — moved experiments, figures, reference files and this runbook. The simulator and supplied test remain in the root. Run commands from the repository root unless specified. Rechecked all three laps (92.64 s), ran all eight Block C settings and checked both plotting modules with file writes intercepted. See [README](../README.md).
 - [ ] F — consolidate the verified draft into `REPORT.md` as supporting documentation.
 - [ ] G/H — prepare the standalone function and record the video. Check runtime, playback and Canvas instructions before submission.
 
-**Submission check** — `Project1_MarioKart_Challenge.pdf`, pp. 4–5, specifies the function and a video of at most four minutes on Canvas. The brief does not list a separate report. Video and discussion count for 30%, methodology 30%, performance 25% and code quality and reproducibility 15%. Performance is relative to other submissions.
+**Submission check** — [Assignment brief](../reference/Project1_MarioKart_Challenge.pdf), pp. 4–5, specifies the function and a video of at most four minutes on Canvas. The brief does not list a separate report. Video and discussion count for 30%, methodology 30%, performance 25% and code quality and reproducibility 15%. Performance is relative to other submissions.
 
-Course references — [index](notes/course-index.md) and [methodology](notes/course-methodology-context.md).
+Course references — [index](course-index.md) and [methodology](course-methodology-context.md).
 
 The deadline is on Canvas (31 Jan 2027 per your course note). This plan targets a single sitting-block, not the deadline.
 
@@ -90,7 +91,7 @@ Do not run `test_mariokart.py` now. It rewrites the tracked `trajectories.png`.
 
 The controller samples centreline curvature every 0.5 m and converts it to a corner speed limit. A forward pass limits acceleration. A backward pass lowers the approach speed where braking is needed. The controller caches the resulting profile and looks 4 m ahead for both steering and speed.
 
-Keep the [template](notes/templates/planner_block.py) for reference only. Its module-level definitions fall outside the permitted function. The implementation uses local calculations and function defaults instead.
+Keep the [template](templates/planner_block.py) for reference only. Its module-level definitions fall outside the permitted function. The implementation uses local calculations and function defaults instead.
 
 Then check:
 
@@ -106,7 +107,7 @@ python mariokart.py --track 3 --no-animate   # expect 32.02 s
 
 **Why:** the two most sensitive parameters are the lateral acceleration budget (`a_lat_max`), which sets corner speed, and the braking deceleration (`a_dec`), which sets how early the kart brakes.
 
-**Run:** `python doe.py`. The grid is already set to 4 × 2 = 8 runs. It takes about 10 seconds. It writes `doe_results.csv`.
+**Run:** `python -m experiments.doe`. The grid is already set to 4 × 2 = 8 runs. It takes about 10 seconds. It writes `experiments/doe_results.csv`.
 
 **Decision rule** (use it every time, so the choice is not arbitrary):
 1. Discard infeasible rows (laps not finished, or worst excursion over 4 m).
@@ -204,7 +205,7 @@ for budget, preview in product((7, 8), (3, 4, 5, 6)):
 python mariokart.py --track 1 --no-animate
 python mariokart.py --track 2 --no-animate
 python mariokart.py --track 3 --no-animate
-python plot_results.py
+python -m experiments.plot_results
 ```
 
 The following diagnostic runs in memory from the repository root.
@@ -259,7 +260,7 @@ The speed calculation uses a simplified longitudinal model. Following the verifi
 
 All six laps finished on track. The planner reduced total time by 4.08%. Circuit 2 contributed 2.06 s, just over half the gain, while reducing peak excursion by 0.23 m. Circuit 3 was the limiting case. Its peak excursion rose by 0.11 m, leaving 0.24 m clearance. Both steering preview and speed control changed from baseline, so the comparison cannot isolate their individual contributions.
 
-![Trajectories and longitudinal speed versus time for the baseline and planner](figures/results.png)
+![Trajectories and longitudinal speed versus time for the baseline and planner](../figures/results.png)
 
 *Figure 1. The top row compares paths against the black track boundaries. The lower row shows longitudinal speed against elapsed time. Red denotes the planner and grey the baseline.*
 
@@ -279,7 +280,7 @@ We varied steering preview from 3 to 6 m in 1 m increments at lateral budgets of
 
 ### Reproduction
 
-Use controller revision `04f1ae6` and the environment in `environment.yaml`. Activate `4sc000-mariokart`. For each track number 1, 2 and 3, run `python mariokart.py --track 1 --controller baseline --no-animate` and repeat with `--controller time_optimal`, substituting the track number. The Block C grid is in `doe.py` at that revision. Running the script normally also writes a CSV. The Block D snippet in `assignment-runbook.md` reproduces the steering sweep.
+Use controller revision `04f1ae6` and the environment in `environment.yaml`. Activate `4sc000-mariokart`. For each track number 1, 2 and 3, run `python mariokart.py --track 1 --controller baseline --no-animate` and repeat with `--controller time_optimal`, substituting the track number. The Block C grid is in `doe.py` at that revision. Running the script normally also writes a CSV. The Block D snippet in `notes/assignment-runbook.md` reproduces the steering sweep.
 
 ### Before transferring to REPORT.md
 
@@ -320,9 +321,9 @@ Export as MP4 under 4 minutes and upload to Canvas.
 
 | File | Role |
 |---|---|
-| `notes/templates/planner_block.py` | The controller to insert (Block B) |
-| `doe.py` | Design-of-experiments sweep (Blocks C, D) |
-| `plot_results.py` | Figure for the report and video (Block E) |
+| `notes/templates/planner_block.py` | Historical planner template only |
+| `experiments/doe.py` | Design-of-experiments sweep (Blocks C, D) |
+| `experiments/plot_results.py` | Figure for the report and video (Block E) |
 | `REPORT.md` | Report (Block F) |
 | `notes/course-index.md` | Course material index |
 | `notes/course-methodology-context.md` | Method justification |

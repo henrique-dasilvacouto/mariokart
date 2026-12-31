@@ -12,6 +12,7 @@ env/
 
 # Backup copy of course-provided files (not versioned)
 _backup-provided-files/
+/reference/provided-files/
 
 # Test, lint and tooling caches
 .pytest_cache/

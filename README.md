@@ -1,114 +1,44 @@
-# Mario Kart challenge -- simulator
+# Mario Kart challenge · 4SC000
 
-Simulator for Project 1 of 4SC000, 2026-2027.  There are two implementations,
-`python/` and `matlab/`, and they are kept deliberately in step: they drive
-the same circuits to twelve decimals, so a lap time means the same thing
-whichever one you use.
+One controller drives all three circuits in **92.64 s**, saving 3.94 s against the supplied baseline. The largest measured excursion is 3.7554 m against a 4 m limit.
 
-You only have to modify **one function**:
+[Assignment brief](reference/Project1_MarioKart_Challenge.pdf) · [Experiment log](notes/assignment-runbook.md) · [Report draft](notes/assignment-runbook.md#working-report-draft)
 
-* Python: `time_optimal_controller` in `python/mariokart.py`
-* Matlab: `matlab/time_optimal_controller.m`
+## Reproduce the laps
 
----
+Run from the repository root. Create the environment once, then activate it for each session.
 
-## The three circuits
-
-| | length | min corner radius | character |
-|---|---|---|---|
-| Circuit 1 | 288.7 m | 8.2 m | a mix of slow and fast corners (the 2025-2026 circuit) |
-| Circuit 2 | 336.0 m | 11.7 m | a long straight into a hairpin; the braking point decides the lap |
-| Circuit 3 | 326.3 m | 11.7 m | fast and flowing, with a chicane |
-
-The track is 4 m wide either side of the centreline.  Which circuit is driven
-is an argument to the simulator; your controller sees it only through
-`s_dist` and `waypts`, so one implementation runs on all three, and you are
-not allowed to detect which one you are on.
-
-## The task
-
-Complete one lap of each circuit in minimum time, starting from the initial
-position and crossing the finish line, **without leaving the track** and
-without exceeding the input limits.  The result is the lap time on each
-circuit; the headline number is their sum.
-
-A lap on which the kart leaves the track does not count.  The simulator
-reports `max_excursion`, the furthest the kart ever got from the centreline:
-keep it at or below the 4 m half-width.  `on_track` says whether it did.
-
-## Quick start
-
-Python:
-
-```
-cd python
-python mariokart.py                           # circuit 1, animated
-python mariokart.py --track 2
-python mariokart.py --track 3 --controller baseline
+```bash
+conda env create -f environment.yaml
+conda activate 4sc000-mariokart
+python mariokart.py --track 1 --no-animate
 python mariokart.py --track 2 --no-animate
-python test_mariokart.py                      # checks everything, ~6 s
+python mariokart.py --track 3 --no-animate
 ```
 
-Matlab (add `matlab/` to the path, or `cd` into it):
+Add `--controller baseline` to compare against the supplied controller. Remove `--no-animate` for live playback. The controller lives in [mariokart.py](mariokart.py). [tracks.py](tracks.py) defines the circuit geometry.
 
-```matlab
-mariokart                                     % circuit 1, animated
-mariokart('track', 2)
-out = mariokart('track', 3, 'animate', false);
-test_mariokart                                % checks everything
-```
+| Circuit | Baseline (s) | Planner (s) |
+|---|---:|---:|
+| 1 | 29.44 | 28.86 |
+| 2 | 33.82 | 31.76 |
+| 3 | 33.32 | 32.02 |
 
-From your own code:
+![Paths and speeds on all three circuits](figures/results.png)
 
-```python
-from mariokart import simulate, baseline_controller
-out = simulate(track_id=2, controller=baseline_controller, animate=False)
-print(out["lap_time"], out["max_excursion"], out["on_track"])
-```
+## Experiments and generated files
 
-## What the supplied controllers do
+Run these commands from the root. Each writes or replaces the output listed beside it.
 
-`baseline_controller` aims at a point 6 m further along the centreline and
-holds a constant target speed.  It does not slow down for corners and makes
-no attempt at a racing line.
+| Command | Output |
+|---|---|
+| `python -m experiments.doe` | `experiments/doe_results.csv` for the braking sweep |
+| `python -m experiments.plot_results` | `figures/results.png` |
+| `python -m experiments.make_track_figures --combined` | Track PDFs and MATLAB geometry exports in `figures/` |
+| `(cd figures && python ../test_mariokart.py)` | Geometry checks, lap comparisons and `figures/trajectories.png` |
 
-`time_optimal_controller` is the stub you replace.  It steers exactly like
-the baseline and additionally caps its target speed by the tightest curvature
-in a short window ahead.
+The [runbook](notes/assignment-runbook.md) includes the steering sweep and command-limit checks. The supplied test writes to its working directory. The tracked trajectory image predates the final controller.
 
-Neither is good.  For reference, on the given circuits:
+## Submission
 
-| | baseline | time_optimal (stub) |
-|---|---|---|
-| Circuit 1 | 29.44 s | 35.04 s |
-| Circuit 2 | 33.82 s | 36.06 s |
-| Circuit 3 | 33.32 s | 35.22 s |
-| **Total** | **96.58 s** | **106.32 s** |
-
-Both stay on the track: the worst excursion over all six laps is 3.65 m of
-the 4 m half-width.
-
-## Files
-
-```
-python/
-  tracks.py              the three centrelines -- the authoritative geometry
-  mariokart.py           dynamics, controllers, simulate(), animation, CLI
-  test_mariokart.py      checks and demonstration
-  make_track_figures.py  redraws the handout figure from tracks.py
-matlab/
-  mariokart.m                  the simulator
-  test_mariokart.m             checks and demonstration
-  baseline_controller.m        given
-  time_optimal_controller.m    <-- the one you replace
-  kart_params.m                all the constants
-  load_track.m                 reads track_data.m
-  track_data.m, tracks.csv     the centrelines, generated by tracks.py
-  angle_wrap.m  interp_track.m  project_to_track.m
-  bicycle_dynamics.m  curvature_at_s.m  vmax_from_lateral_acc.m
-```
-
-`tracks.py` is the only place the geometry is defined.  Running it rewrites
-`matlab/track_data.m` and `matlab/tracks.csv`, and `make_track_figures.py`
-redraws the handout figure from it, so the two simulators and the handout
-cannot drift apart.
+Prepare the standalone controller and video in `submission/` before uploading to Canvas. MP4 files and the local course backup under `reference/provided-files/` are excluded from Git. Neither is needed to reproduce the laps.

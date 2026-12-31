@@ -1,8 +1,8 @@
-"""Figures for the video and the report. Run from the repo folder.
+"""Figures for the video and the report. Run python -m experiments.plot_results from the repo root.
 
 Writes figures/results.png: for each circuit, the track with the
-trajectory coloured by speed (top row), and the speed profile against
-distance travelled (bottom row). Baseline is shown for comparison.
+planner trajectory in red (top row), and the speed profile against
+elapsed time (bottom row). Baseline is shown for comparison.
 """
 import os
 import numpy as np

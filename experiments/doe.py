@@ -1,6 +1,6 @@
 """Design-of-experiments sweep for the planner. Run from the repo folder.
 
-Usage:  python doe.py            (edit GRID below first)
+Usage:  python -m experiments.doe            (edit GRID below first)
 Prints every setting sorted by total lap time, with feasibility and the
 worst excursion margin. Feasible = all three laps finished and on track.
 """
@@ -35,9 +35,9 @@ for vals in itertools.product(*(GRID[k] for k in keys)):
                  "lap3": round(laps[2]["lap_time"], 2), "margin_m": round(margin, 2)})
 
 rows.sort(key=lambda r: (not r["feasible"], r["total_s"]))
-with open("doe_results.csv", "w", newline="") as f:
+with open("experiments/doe_results.csv", "w", newline="") as f:
     w = csv.DictWriter(f, fieldnames=list(rows[0]))
     w.writeheader(); w.writerows(rows)
 for r in rows:
     print(r)
-print("wrote doe_results.csv")
+print("wrote experiments/doe_results.csv")

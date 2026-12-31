@@ -16,12 +16,12 @@ Instructions for Claude Code working in this repository.
 - The only function that may be changed is `time_optimal_controller` in `mariokart.py`. Do not modify the simulator, the dynamics, the tracks, or the constants in `PARAMS` and `DT`.
 - One controller must drive all three circuits. Never branch on the circuit identity.
 - Clip all returned commands to steering ±25 degrees and acceleration -6 to +4 m/s^2.
-- Plans and notes live in `notes/`. The current roadmap is `notes/2026-11-29 - assignment-roadmap.md`.
+- Plans and notes live in `notes/`. The current roadmap is `notes/assignment-runbook.md`.
 
 ## Working style
 
 - Explain changes briefly before making large edits, so the user can follow along.
-- Do not run `test_mariokart.py` without telling the user, since it rewrites the tracked file `trajectories.png`.
+- Do not run `test_mariokart.py` without telling the user, since it writes `trajectories.png` in the current directory. Run it from `figures/` to update the tracked copy.
 
 **IMPORTANT** - for all context on this course material, start with this document: `/Users/henriquedasilvacouto/workspace/TUe-Master_AI_and_ES/Masters-database/4SC000_2026-GS2/Course Overview and units.pdf`
 

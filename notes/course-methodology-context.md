@@ -1,6 +1,6 @@
 # Course methodology context for the Mario Kart project
 
-Written 2026-11-29 for future reference. Index of sources: [course-index.md](course-index.md). Assignment roadmap: [2026-11-29 - assignment-roadmap.md](assignment-runbook.md).
+Written 2026-11-29 for future reference. Index of sources: [course-index.md](course-index.md). Assignment roadmap: [Assignment runbook](assignment-runbook.md).
 
 Read this before justifying any method in the report or video. The rubric asks for "justification of the choices in relation to the course material", so the links to units are the part to remember.
 
