@@ -158,19 +158,14 @@ def baseline_controller(state, s_progress, s_dist, waypts,
 
 def time_optimal_controller(state, s_progress, s_dist, waypts,
                             vx_ref=VX_REF, max_accel=MAX_ACCEL, max_brake=MAX_BRAKE,
-                            look_ahead=LOOK_AHEAD, k_delta=K_DELTA,
-                            max_steer=MAX_STEER, a_lat_max=A_LAT_MAX,
-                            nsamples=NSAMPLES, **_ignored):
-    """ *** THIS IS THE FUNCTION YOU HAVE TO REPLACE. ***
+                            look_ahead=4.0, k_delta=K_DELTA,
+                            max_steer=MAX_STEER, a_lat_max=8.0,
+                            a_dec=6.0, v_top=20.0, speed_look=4.0,
+                            ds=0.5, **_ignored):
+    """Track the centreline with pure pursuit and a curvature-based speed plan.
 
-    As given, it steers exactly like the baseline, and in addition looks a
-    short distance ahead, finds the tightest curvature in that window, and
-    caps the target speed at the value that keeps the lateral acceleration
-    within a_lat_max.
-
-    The circuit being driven reaches you only through s_dist and waypts, which
-    describe the centreline of whichever circuit the simulator was started on.
-    A single implementation therefore runs on all three circuits.
+    The planned speed replaces the simulator's fixed vx_ref. Steering and
+    speed targets use independent preview distances in metres.
     """
     x, y, psi, vx = state[0], state[1], state[2], state[3]
 
@@ -180,10 +175,28 @@ def time_optimal_controller(state, s_progress, s_dist, waypts,
     heading_err = angle_wrap(np.arctan2(dir_vec[1], dir_vec[0]) - psi)
     delta = float(np.clip(k_delta * heading_err, -max_steer, max_steer))
 
-    # speed: cap at the tightest curvature in the window ahead
-    s_vals = np.linspace(s_progress, s_progress + max(look_ahead * 2.0, 1.0), nsamples)
-    kappa = curvature_at_s(s_vals, s_dist, waypts, ds=max(1.0, look_ahead / 10.0))
-    vx_target = min(vx_ref, float(vmax_from_lateral_acc(kappa, a_lat_max).min()))
+    # Rebuild only when the centreline or speed constraints change.
+    tuning = (a_lat_max, v_top, max_accel, a_dec, ds)
+    cache = getattr(time_optimal_controller, "_profile", None)
+    if (cache is None or cache[0] is not s_dist or cache[1] is not waypts
+            or cache[2] != tuning):
+        s_grid = np.arange(0.0, s_dist[-1], ds)
+        kappa = curvature_at_s(s_grid, s_dist, waypts, ds=1.0)
+        limits = np.minimum(v_top, vmax_from_lateral_acc(kappa, a_lat_max))
+
+        # Start from rest on a warm-up lap. Use v² = u² + 2aΔs to
+        # limit acceleration forward and plan braking backward.
+        speeds = np.tile(limits, 2)
+        speeds[0] = 0.0
+        for i in range(1, len(speeds)):
+            speeds[i] = min(speeds[i], np.sqrt(speeds[i-1] ** 2 + 2 * max_accel * ds))
+        for i in range(len(speeds) - 2, -1, -1):
+            speeds[i] = min(speeds[i], np.sqrt(speeds[i+1] ** 2 + 2 * a_dec * ds))
+        cache = (s_dist, waypts, tuning, s_grid, speeds[len(s_grid):])
+        time_optimal_controller._profile = cache
+
+    s_query = (s_progress + speed_look) % s_dist[-1]
+    vx_target = float(np.interp(s_query, cache[3], cache[4]))
 
     ax_cmd = float(np.clip(K_VX * (vx_target - vx), max_brake, max_accel))
     return delta, ax_cmd

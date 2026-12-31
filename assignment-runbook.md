@@ -1,6 +1,24 @@
-# 2026-11-29 - Mario Kart: 2-3 hour execution plan
+# Mario Kart — assignment runbook
 
-Goal: finish the assignment in 2-3 hours of focused work. Everything you need is in this note, the templates in the repo, and the course material linked in [course-index.md](course-index.md). Method justification is in [course-methodology-context.md](course-methodology-context.md).
+## Progress — 31 December 2026
+
+- [x] Setup — verified the `4sc000-mariokart` environment and documentation commit `9830c03`.
+- [x] A — reproduced all three baseline times.
+- [x] B — implemented the planner inside `time_optimal_controller` and verified all three laps from the repository with the CLI commands below.
+
+| Circuit | Baseline (s) | Planner (s) | Time saved (s) | Planner excursion (m) |
+|---|---:|---:|---:|---:|
+| 1 | 29.44 | 28.86 | 0.58 | 3.28 |
+| 2 | 33.82 | 31.76 | 2.06 | 3.41 |
+| 3 | 33.32 | 32.02 | 1.30 | 3.76 |
+| **Total / worst** | **96.58** | **92.64** | **3.94** | **3.76** |
+
+All six laps finished on track. The planner saved **4.08%** overall. Circuit 3 had the smallest margin at **0.24 m**, just 0.04 m above the selection threshold.
+
+- [ ] Commit `mariokart.py` and `assignment-runbook.md` together. Suggested message — `feat: plan corner speeds and braking within the time-optimal controller`
+- [ ] Next — Block C. Test eight combinations of lateral acceleration and braking.
+
+Course references — [index](notes/course-index.md) and [methodology](notes/course-methodology-context.md).
 
 The deadline is on Canvas (31 Jan 2027 per your course note). This plan targets a single sitting-block, not the deadline.
 
@@ -57,20 +75,9 @@ Do not run `test_mariokart.py` now. It rewrites the tracked `trajectories.png`.
 
 ## 4. Block B: insert the planner (15 min)
 
-**What to do:** open `mariokart.py`. Replace the whole `time_optimal_controller` function (from the line `def time_optimal_controller(` down to the line before `CONTROLLERS = {`) with the contents of [notes/templates/planner_block.py](templates/planner_block.py). The block also contains the new constants and the helper `build_speed_profile`.
+The controller samples centreline curvature every 0.5 m and converts it to a corner speed limit. A forward pass limits acceleration. A backward pass lowers the approach speed where braking is needed. The controller caches the resulting profile and looks 4 m ahead for both steering and speed.
 
-Quick way, from the repo root:
-
-```bash
-python - <<'EOF'
-src = open("mariokart.py").read()
-start = src.index("def time_optimal_controller(")
-end = src.index("CONTROLLERS = {")
-block = open("notes/templates/planner_block.py").read()
-open("mariokart.py", "w").write(src[:start] + block + src[end:])
-print("inserted")
-EOF
-```
+Keep the [template](notes/templates/planner_block.py) for reference only. Its module-level definitions fall outside the permitted function. The implementation uses local calculations and function defaults instead.
 
 Then check:
 
@@ -80,9 +87,7 @@ python mariokart.py --track 2 --no-animate   # expect 31.76 s
 python mariokart.py --track 3 --no-animate   # expect 32.02 s
 ```
 
-If you get different numbers, check that you pasted the whole block and that `LOOK_AHEAD_STEER = 4.0`.
-
-**Checkpoint:** total = 92.64 s, all three finished and on track. Commit this yourself as "planner v1".
+**Checkpoint:** 92.64 s total, all three laps valid. See the progress log above.
 
 ## 5. Block C: DOE stage 1, lateral budget and braking (15 min)
 
@@ -148,7 +153,7 @@ Apply the same decision rule. The winner is a_lat_max = 8.0 and look_ahead = 4.0
 ## 7. Block E: freeze and validate (15 min)
 
 1. Confirm the defaults in `mariokart.py` are the winners:
-   - `A_LAT_MAX = 8.0`, `A_DEC = 6.0`, `LOOK_AHEAD_STEER = 4.0`, `V_TOP = 20.0`, `SPEED_LOOK = 4.0`, `PROFILE_DS = 0.5`
+   - `a_lat_max=8.0`, `a_dec=6.0`, `look_ahead=4.0`, `v_top=20.0`, `speed_look=4.0`, `ds=0.5`
 2. Run the three circuits from the CLI (no arguments except the track):
    ```bash
    python mariokart.py --track 1 --no-animate
