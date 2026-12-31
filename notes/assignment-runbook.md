@@ -26,9 +26,12 @@ All six laps finished on track. The planner saved **4.08%** overall. Circuit 3 h
 - [x] D — documented in `0f83817`.
 - [x] E — froze controller `04f1ae6` unchanged. All three laps passed. Total 92.64 s.
 - [x] E — committed in `a6573f4`. Replacing only the supplied controller in memory reproduced 28.86, 31.76 and 32.02 s, all valid. The rest of `mariokart.py` and all of `tracks.py` matched the supplied Python backup.
-- [x] Repository layout — moved experiments, figures, reference files and this runbook. The simulator and supplied test remain in the root. Run commands from the repository root unless specified. Rechecked all three laps (92.64 s), ran all eight Block C settings and checked both plotting modules with file writes intercepted. See [README](../README.md).
-- [x] F — completed the [report](../REPORT.md) and [reading copy](../REPORT.pdf). Suggested commit — `docs: derive Unit 9 speed planner and report controlled lap comparisons`
-- [ ] G/H — prepare the standalone function and record the video. Check runtime, playback and Canvas instructions before submission.
+- [x] All runnable files live in [submission/](../submission/README.md). Edit the controller only in [mariokart.py](../submission/mariokart.py). Run the commands below from the repository root.
+- [x] F — report committed in `c138195`. [Markdown](../REPORT.md) · [PDF](../submission/REPORT.pdf)
+- [x] G — [Timed narration and rehearsal questions](video-script.md). Suggested commit — `docs: prepare video narration and rehearsal checks`
+- [x] F — rebuilt the [PDF](../submission/REPORT.pdf) with the author and automatic local build date. After saving edits in Obsidian, run `sh build-report.sh` from the repository root.
+- [x] H — the controller refactor preserved all 4,635 command pairs from `c138195`. The separately extracted function was identical and has been removed.
+- [ ] G/H — prepare visuals, rehearse, record and verify the exported video. Zip the Mario Kart submission folder manually.
 
 **Submission check** — [Assignment brief](../reference/Project1_MarioKart_Challenge.pdf), pp. 4–5, specifies the function and a video of at most four minutes on Canvas. The brief does not list a separate report. Video and discussion count for 30%, methodology 30%, performance 25% and code quality and reproducibility 15%. Performance is relative to other submissions.
 
@@ -78,14 +81,14 @@ If `conda activate` is not recognised, use the full path `~/Applications/minicon
 ## 3. Block A: check the baseline (10 min)
 
 ```bash
-python mariokart.py --track 1 --controller baseline --no-animate
-python mariokart.py --track 2 --controller baseline --no-animate
-python mariokart.py --track 3 --controller baseline --no-animate
+python submission/mariokart.py --track 1 --controller baseline --no-animate
+python submission/mariokart.py --track 2 --controller baseline --no-animate
+python submission/mariokart.py --track 3 --controller baseline --no-animate
 ```
 
 Expected: 29.44 s, 33.82 s, 33.32 s. If these do not match, stop and check your environment before going further.
 
-Do not run `test_mariokart.py` now. It rewrites the tracked `trajectories.png`.
+The supplied test writes `trajectories.png` in its working directory.
 
 ## 4. Block B: insert the planner (15 min)
 
@@ -96,9 +99,9 @@ Keep the [template](templates/planner_block.py) for reference only. Its module-l
 Then check:
 
 ```bash
-python mariokart.py --track 1 --no-animate   # expect 28.86 s
-python mariokart.py --track 2 --no-animate   # expect 31.76 s
-python mariokart.py --track 3 --no-animate   # expect 32.02 s
+python submission/mariokart.py --track 1 --no-animate   # expect 28.86 s
+python submission/mariokart.py --track 2 --no-animate   # expect 31.76 s
+python submission/mariokart.py --track 3 --no-animate   # expect 32.02 s
 ```
 
 **Checkpoint:** 92.64 s total, all three laps valid. See the progress log above.
@@ -107,7 +110,7 @@ python mariokart.py --track 3 --no-animate   # expect 32.02 s
 
 **Why:** the two most sensitive parameters are the lateral acceleration budget (`a_lat_max`), which sets corner speed, and the braking deceleration (`a_dec`), which sets how early the kart brakes.
 
-**Run:** `python -m experiments.doe`. The grid is already set to 4 × 2 = 8 runs. It takes about 10 seconds. It writes `experiments/doe_results.csv`.
+**Run:** `PYTHONPATH=submission python -m experiments.doe`. The grid is already set to 4 × 2 = 8 runs. It takes about 10 seconds. It writes `experiments/doe_results.csv`.
 
 **Decision rule** (use it every time, so the choice is not arbitrary):
 1. Discard infeasible rows (laps not finished, or worst excursion over 4 m).
@@ -160,7 +163,7 @@ At 7 m/s² all four previews met the reserve. Even the quickest of these (6 m) t
 
 **Decision.** Six configurations passed both checks. Keep 4 m at 8 m/s² for the lowest qualifying total. If clearance takes priority, 3 m at the same budget gives 0.80 m clearance for a 0.28 s penalty.
 
-**Reproduce.** Run this Python snippet in the course environment from the repo root. It prints the two settings, three lap times, total, three excursions, margin and validity without changing the Block C grid.
+**Reproduce.** Run this Python snippet with `PYTHONPATH=submission python` from the repo root. It prints the two settings, three lap times, total, three excursions, margin and validity without changing the Block C grid.
 
 ```python
 import mariokart as mk
@@ -202,13 +205,13 @@ for budget, preview in product((7, 8), (3, 4, 5, 6)):
 **Reproduce** in the course environment. The first three commands use the default controller. The last regenerates the figure.
 
 ```bash
-python mariokart.py --track 1 --no-animate
-python mariokart.py --track 2 --no-animate
-python mariokart.py --track 3 --no-animate
-python -m experiments.plot_results
+python submission/mariokart.py --track 1 --no-animate
+python submission/mariokart.py --track 2 --no-animate
+python submission/mariokart.py --track 3 --no-animate
+PYTHONPATH=submission python -m experiments.plot_results
 ```
 
-The following diagnostic runs in memory from the repository root.
+The following diagnostic runs with `PYTHONPATH=submission python` from the repository root.
 
 ```python
 import numpy as np
@@ -235,7 +238,7 @@ for i in (1, 2, 3):
 
 ## 8. Block F: report (30 min)
 
-The [technical report](../REPORT.md) supersedes the draft. The [eight-page PDF](../REPORT.pdf) includes the Unit 9 derivation on page 2, the 13 m braking example on page 3 and the controlled comparison on page 6. Appendix A records both sweeps. Appendix B contains the reproduction commands and references.
+The [technical report](../REPORT.md) supersedes the draft. The [eight-page PDF](../submission/REPORT.pdf) includes the Unit 9 derivation on page 2, the 13 m braking example on page 3 and the controlled comparison on page 6. Appendix A records both sweeps. Appendix B compares the four steering and speed combinations by circuit and lists the course sources. Run instructions live in the submission README.
 
 ### Separating steering and speed
 
@@ -256,22 +259,17 @@ The [technical report](../REPORT.md) supersedes the draft. The [eight-page PDF](
 
 ## 9. Block G: video (40 min)
 
-Target 3 minutes, which leaves margin under the 4-minute limit. Record the screen while you talk. Show the figure, not the code, except for one slide of the speed-limit formula.
+Use the [recording script](video-script.md) for the speaking order, visual cues and timing. The target is 3:40 including pauses. Time a rehearsal before recording. The example on page 3 explains why a 4 m speed lookup can anticipate a bend requiring 13 m of braking.
 
-| Time | Slide | What to say |
-|---|---|---|
-| 0:00–0:20 | Problem | Three circuits, one controller, minimum lap time, track and input limits. |
-| 0:20–1:00 | Method | Curvature gives a speed limit. A forward pass for acceleration and a backward pass for braking. Pure-pursuit steering. Show the formula. |
-| 1:00–1:40 | Results | Show `figures/results.png`. Read the total: 92.64 s against the baseline's 96.58 s. |
-| 1:40–2:20 | Experiments | Show the stage-1 table. At 8.5 m/s², neither braking setting met our margin. Show the stage-2 table: look-ahead sets the excursion. |
-| 2:20–2:50 | Justification and limits | Explain Unit 9 fixed-path timing, squared speed and verification in the nonlinear simulator. Limits: linear tyre, no grip cap, no racing line. |
-| 2:50–3:00 | Close | Summary and the next step (collocation or iLQR). |
-
-Export as MP4 under 4 minutes and upload to Canvas.
+Keep the recording local at `submission/presentation.mp4`. Check the final export is at most 4:00 and that narration and plot labels remain clear after compression.
 
 ## 10. Block H: final checks (15 min)
 
-- `git status`: you should see only the intended changes. `trajectories.png` should be unchanged, since you did not run `test_mariokart.py`.
+- [x] Verified the Mario Kart simulator and controller from a clean extraction. The only report PDF is in `submission/`.
+- [ ] Add the final video and manually compress the Mario Kart submission folder.
+- [ ] Remove any test attachments from Canvas. Check the actual ZIP and group membership before submitting by 31 January 2027 at 23:59. Confirm the submission receipt.
+
+- `git status`: you should see only the intended changes. `trajectories.png` should be unchanged, unless you deliberately regenerate it.
 - Run the three CLI commands from Block E once more. Same numbers.
 - Check the submission contains the function and video. Confirm the uploaded function matches the validated version.
 - Check that `REPORT.md` contains the final table.

@@ -1,4 +1,4 @@
-"""Figures for the video and the report. Run python -m experiments.plot_results from the repo root.
+"""Figures for the video and the report. Run PYTHONPATH=submission python -m experiments.plot_results from the repo root.
 
 Writes figures/results.png: for each circuit, the track with the
 planner trajectory in red (top row), and the speed profile against

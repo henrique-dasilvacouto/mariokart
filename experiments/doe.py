@@ -1,6 +1,6 @@
 """Design-of-experiments sweep for the planner. Run from the repo folder.
 
-Usage:  python -m experiments.doe            (edit GRID below first)
+Usage:  PYTHONPATH=submission python -m experiments.doe            (edit GRID below first)
 Prints every setting sorted by total lap time, with feasibility and the
 worst excursion margin. Feasible = all three laps finished and on track.
 """

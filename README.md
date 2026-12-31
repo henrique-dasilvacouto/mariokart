@@ -2,21 +2,14 @@
 
 One controller drives all three circuits in **92.64 s**, saving 3.94 s against the supplied baseline. The largest measured excursion is 3.7554 m against a 4 m limit.
 
-[Assignment brief](reference/Project1_MarioKart_Challenge.pdf) · [Experiment log](notes/assignment-runbook.md) · [Technical report](REPORT.md) · [PDF](REPORT.pdf)
+[Assignment brief](reference/Project1_MarioKart_Challenge.pdf) · [Experiment log](notes/assignment-runbook.md) · [Technical report](REPORT.md) · [PDF](submission/REPORT.pdf)
 
-## Reproduce the laps
+## Run and edit
 
-Run from the repository root. Create the environment once, then activate it for each session.
-
-```bash
-conda env create -f environment.yaml
-conda activate 4sc000-mariokart
-python mariokart.py --track 1 --no-animate
-python mariokart.py --track 2 --no-animate
-python mariokart.py --track 3 --no-animate
-```
-
-Add `--controller baseline` to compare against the supplied controller. Remove `--no-animate` for live playback. The controller lives in [mariokart.py](mariokart.py). [tracks.py](tracks.py) defines the circuit geometry.
+[submission/](submission/) contains the complete runnable project. Edit
+`time_optimal_controller` directly in [submission/mariokart.py](submission/mariokart.py).
+See the [run instructions](submission/README.md) for environment setup and lap commands.
+After recording, add `submission/presentation.mp4` locally and zip the folder manually.
 
 | Circuit | Baseline (s) | Planner (s) |
 |---|---:|---:|
@@ -32,13 +25,19 @@ Run these commands from the root. Each writes or replaces the output listed besi
 
 | Command | Output |
 |---|---|
-| `python -m experiments.doe` | `experiments/doe_results.csv` for the braking sweep |
-| `python -m experiments.plot_results` | `figures/results.png` |
-| `python -m experiments.make_track_figures --combined` | Track PDFs and MATLAB geometry exports in `figures/` |
-| `(cd figures && python ../test_mariokart.py)` | Geometry checks, lap comparisons and `figures/trajectories.png` |
+| `PYTHONPATH=submission python -m experiments.doe` | `experiments/doe_results.csv` for the braking sweep |
+| `PYTHONPATH=submission python -m experiments.plot_results` | `figures/results.png` |
+| `PYTHONPATH=submission python -m experiments.make_track_figures --combined` | Track PDFs and MATLAB geometry exports in `figures/` |
+| `(cd figures && python ../submission/test_mariokart.py)` | Geometry checks, lap comparisons and `figures/trajectories.png` |
 
 The [runbook](notes/assignment-runbook.md) includes the steering sweep and command-limit checks. The supplied test writes to its working directory. The tracked trajectory image predates the final controller.
 
-## Submission
+## Rebuild the report
 
-Prepare the standalone controller and video in `submission/` before uploading to Canvas. MP4 files and the local course backup under `reference/provided-files/` are excluded from Git. Neither is needed to reproduce the laps.
+Save `REPORT.md` in Obsidian. From the repository root, run
+
+```sh
+sh build-report.sh
+```
+
+The script substitutes the local date for `{{BUILD_DATE}}` during rendering and writes only `submission/REPORT.pdf`. It uses Pandoc and XeLaTeX (MacTeX). Editing either README requires no rebuild. The script sets the margins, teal headings, running headers, page breaks and page numbers.

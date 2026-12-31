@@ -1,19 +1,22 @@
 # Speed planning for the Mario Kart challenge
 
+Name: Henrique da Silva Couto (std no. **2463334**)
+Date: {{BUILD_DATE}}
+
 **4SC000 · Assignment 1 · Eindhoven University of Technology**
 
 One feedback controller completed all three circuits in **92.64 s**, improving on the supplied baseline by **3.94 s (4.08%)**. The largest gain came on circuit 2, where the kart could accelerate well above the baseline target early in the lap. Circuit 3 determined how little clearance we could afford.
 
-| Circuit | Baseline (s) | Planner (s) | Saved (s) | Peak excursion (m) |
-|:---|---:|---:|---:|---:|
-| 1 | 29.44 | 28.86 | 0.58 | 3.2822 |
-| 2 | 33.82 | 31.76 | 2.06 | 3.4116 |
-| 3 | 33.32 | 32.02 | 1.30 | 3.7554 |
-| **Total** | **96.58** | **92.64** | **3.94** | |
+| Circuit         |    Baseline (s) |     Planner (s) |      Saved (s) | Peak excursion (m) |
+| :-------------- | --------------: | --------------: | -------------: | -----------------: |
+| 1               |           29.44 |           28.86 |           0.58 |             3.2822 |
+| 2               |           33.82 |           31.76 |           2.06 |             3.4116 |
+| 3               |           33.32 |           32.02 |           1.30 |             3.7554 |
+| **Total** | **96.58** | **92.64** | **3.94** |                    |
 
 ## Objective and constraints
 
-The assignment [1] asks for one policy $\pi$ that minimises the sum of three lap times. Each lap starts from the supplied initial state and ends at the simulator's first valid finish crossing. For centreline $p_i$ and cartesian position $P_i(t)$, the objective and track constraint are
+The assignment [1] asks for one policy $\pi$ that minimises the sum of three lap times. Each lap starts from the supplied initial state and ends at the simulator's first valid finish crossing. For centreline $p_i$ and Cartesian position $P_i(t)$, the objective and track constraint are
 
 $$
 \min_\pi \sum_{i=1}^{3}T_i(\pi),\qquad
@@ -108,12 +111,12 @@ Increasing the budget to 8.5 m/s² at the higher braking setting saved a further
 
 At the selected braking setting we tested steering previews from 3 to 6 m at two lateral budgets. The table shows the higher budget. Appendix A includes both sweeps.
 
-| Preview (m) | Total (s) | Clearance (m) | Outcome |
-|---:|---:|---:|:---|
-| 3 | 92.92 | 0.80 | More clearance |
-| 4 | 92.64 | 0.24 | Selected |
-| 5 | 92.30 | 0.05 | Below reserve |
-| 6 | 91.84 | −0.16 | Off track |
+| Preview (m) | Total (s) | Clearance (m) | Outcome        |
+| ----------: | --------: | ------------: | :------------- |
+|           3 |     92.92 |          0.80 | More clearance |
+|           4 |     92.64 |          0.24 | Selected       |
+|           5 |     92.30 |          0.05 | Below reserve  |
+|           6 |     91.84 |        −0.16 | Off track      |
 
 At 4 m, circuit 2 gained 0.32 s relative to 3 m, offset by a 0.02 s loss on each other circuit. At 5 m the controller saved another 0.34 s but left only 0.046 m on circuit 3. At 6 m both circuits 2 and 3 left the track. The lower lateral budget passed at every preview, but its best time was 93.12 s.
 
@@ -126,10 +129,10 @@ At 4 m, circuit 2 gained 0.32 s relative to 3 m, offset by a 0.02 s loss on each
 The karts reach each bend at different times. To compare corresponding sections, we recorded the first sample reaching 25%, 50% and 75% of centreline length, then used the simulator finish time. Positive values below are seconds saved against baseline. Timing resolution is 0.02 s.
 
 | Circuit | First quarter | Second | Third | Fourth | Total |
-|:---|---:|---:|---:|---:|---:|
-| 1 | −0.32 | 0.82 | 0.08 | 0.00 | 0.58 |
-| 2 | 1.78 | −0.18 | 0.32 | 0.14 | 2.06 |
-| 3 | 0.42 | 0.14 | 0.36 | 0.38 | 1.30 |
+| :------ | ------------: | -----: | ----: | -----: | ----: |
+| 1       |        −0.32 |   0.82 |  0.08 |   0.00 |  0.58 |
+| 2       |          1.78 | −0.18 |  0.32 |   0.14 |  2.06 |
+| 3       |          0.42 |   0.14 |  0.36 |   0.38 |  1.30 |
 
 Circuit 2 accounts for 52% of the total gain. Its early speed peak reached 19.89 m/s, versus a baseline peak of 12.09 m/s. The first quarter alone saved 1.78 s. Circuit 1 started more slowly but recovered the deficit in its second quarter. Circuit 3 improved in all four quarters while leaving the smallest clearance.
 
@@ -139,12 +142,12 @@ Circuit 2 accounts for 52% of the total gain. Its early speed peak reached 19.89
 
 The final controller changes two things at once. We reran both speed laws at both steering previews to isolate the effect of each change. The planned speed lookup stayed at 4 m throughout.
 
-| Speed target | Steering (m) | Total (s) | Minimum clearance (m) |
-|:---|---:|---:|---:|
-| Constant 12 m/s | 6 | 96.58 | 0.35 |
-| Constant 12 m/s | 4 | 97.76 | 0.39 |
-| Planned | 4 | 92.64 | 0.24 |
-| Planned | 6 | 91.84 | −0.16 |
+| Speed target    | Steering (m) | Total (s) | Minimum clearance (m) |
+| :-------------- | -----------: | --------: | --------------------: |
+| Constant 12 m/s |            6 |     96.58 |                  0.35 |
+| Constant 12 m/s |            4 |     97.76 |                  0.39 |
+| Planned         |            4 |     92.64 |                  0.24 |
+| Planned         |            6 |     91.84 |                −0.16 |
 
 At constant target speed, shortening steering preview cost 1.18 s. With steering held at 4 m, changing to planned speed saved 5.12 s. Together these changes saved **5.12 − 1.18 = 3.94 s**. The fourth row shows why the effects depend on each other. Keeping the original steering preview with planned speed invalidated two laps.
 
@@ -164,68 +167,55 @@ Each entry gives **total seconds / minimum clearance in metres**. Negative clear
 
 ## A1. Steering preview fixed at 4 m
 
-| Lateral budget (m/s²) | Braking 5 m/s² | Braking 6 m/s² |
-|---:|---:|---:|
-| 7.0 | 94.04 / 0.82 | 93.68 / 0.77 |
-| 7.5 | 93.34 / 0.55 | 93.06 / 0.50 |
-| 8.0 | 92.88 / 0.29 | **92.64 / 0.24** |
-| 8.5 | 92.56 / 0.03 | 92.38 / −0.01 |
+| Lateral budget (m/s²) | Braking 5 m/s² |        Braking 6 m/s² |
+| ---------------------: | --------------: | ---------------------: |
+|                    7.0 |    94.04 / 0.82 |           93.68 / 0.77 |
+|                    7.5 |    93.34 / 0.55 |           93.06 / 0.50 |
+|                    8.0 |    92.88 / 0.29 | **92.64 / 0.24** |
+|                    8.5 |    92.56 / 0.03 |         92.38 / −0.01 |
 
 ## A2. Braking fixed at 6 m/s²
 
-| Steering preview (m) | Budget 7 m/s² | Budget 8 m/s² |
-|---:|---:|---:|
-| 3 | 93.76 / 1.22 | 92.92 / 0.80 |
-| 4 | 93.68 / 0.77 | **92.64 / 0.24** |
-| 5 | 93.50 / 0.59 | 92.30 / 0.05 |
-| 6 | 93.12 / 0.34 | 91.84 / −0.16 |
+| Steering preview (m) | Budget 7 m/s² |         Budget 8 m/s² |
+| -------------------: | -------------: | ---------------------: |
+|                    3 |   93.76 / 1.22 |           92.92 / 0.80 |
+|                    4 |   93.68 / 0.77 | **92.64 / 0.24** |
+|                    5 |   93.50 / 0.59 |           92.30 / 0.05 |
+|                    6 |   93.12 / 0.34 |         91.84 / −0.16 |
 
 ## A3. Command limits by circuit
 
-| Circuit | Commands | Steering (°) | Acceleration (m/s²) |
-|:---|---:|---:|---:|
-| 1 | 1,444 | −22.12 to 7.80 | −6.00 to 4.00 |
-| 2 | 1,589 | −10.54 to 18.70 | −6.00 to 4.00 |
-| 3 | 1,602 | −15.57 to 14.77 | −5.15 to 4.00 |
+| Circuit | Commands |    Steering (°) | Acceleration (m/s²) |
+| :------ | -------: | ---------------: | -------------------: |
+| 1       |    1,444 |  −22.12 to 7.80 |       −6.00 to 4.00 |
+| 2       |    1,589 | −10.54 to 18.70 |       −6.00 to 4.00 |
+| 3       |    1,602 | −15.57 to 14.77 |       −5.15 to 4.00 |
 
-# Appendix B. Reproduction and sources
+# Appendix B. Steering and speed comparison
 
-The controller was introduced in `04f1ae6`. The project layout below corresponds to `4dd9d05`. Replacing only `time_optimal_controller` in the supplied simulator reproduced all three lap times. The course backup is unnecessary for running this repository.
+## Lap times by circuit
 
-## Run from the repository root
+The four combinations in Section 5 separate the effect of steering preview from the effect of changing the speed target. Each row uses the same initial conditions and vehicle model. All times are in seconds.
 
-```bash
-conda env create -f environment.yaml
-conda activate 4sc000-mariokart
-for i in 1 2 3; do
-  python mariokart.py --track "$i" --no-animate
-  python mariokart.py --track "$i" --controller baseline --no-animate
-done
-python -m experiments.doe
-python -m experiments.plot_results
-```
+| Speed target | Preview (m) | Circuit 1 | Circuit 2 | Circuit 3 | Total |
+|:---|---:|---:|---:|---:|---:|
+| Constant | 6 | 29.44 | 33.82 | 33.32 | 96.58 |
+| Constant | 4 | 29.84 | 34.20 | 33.72 | 97.76 |
+| Planned | 4 | 28.86 | 31.76 | 32.02 | **92.64** |
+| Planned | 6 | 28.84 | 31.32 | 31.68 | Invalid |
 
-The first command creates the environment once. The last two commands write the stage 1 CSV and regenerate Figure 1. The [runbook](notes/assignment-runbook.md) gives the stage 2 sweep, command checks and distance splits in Blocks D and E. For the steering comparison in Section 5, run the following in Python.
+With a 4 m steering preview, speed planning saved 0.98 s on circuit 1, 2.44 s on circuit 2 and 1.70 s on circuit 3. The improvement on circuit 2 accounted for nearly half of the 5.12 s gain at this fixed preview.
 
-```python
-from functools import partial
-import mariokart as mk
+## Why the fastest combination failed
 
-for law in (mk.baseline_controller, mk.time_optimal_controller):
-    for preview in (4, 6):
-        ctl = partial(law, look_ahead=preview)
-        laps = [mk.simulate(i, ctl, animate=False) for i in (1, 2, 3)]
-        print(law.__name__, preview, sum(r["lap_time"] for r in laps),
-              4 - max(r["max_excursion"] for r in laps),
-              all(r["finished"] and r["on_track"] for r in laps))
-```
+Extending the planned controller’s steering preview from 4 to 6 m saved only 0.02 s on circuit 1. The apparent gains of 0.44 s and 0.34 s on the other two circuits came with peak excursions of 4.162 m and 4.074 m. Both exceeded the 4 m limit. The recorded times show when the kart crossed the finish line, but neither lap qualifies for the combined score.
 
 ## Course references
 
-[1] TU/e, 4SC000. [Mario Kart challenge](reference/Project1_MarioKart_Challenge.pdf), pp. 1–5. Constraints, submission and assessment.
+[1] TU/e, 4SC000. *Project 1 – Mario Kart Challenge*, pp. 1–5. Vehicle model, constraints and scoring.
 
 [2] Duarte Antunes, Unit 9 lecture slides, *Numerical Methods in Optimal Control*, “A. Time-optimal path following”. Fixed-path timing and squared speed.
 
-[3] Unit 9 companion notebook, `A_9_TimeOptimalPathSpeed.ipynb`, Assignment 1.1. Discrete path-speed problem with centripetal constraints.
+[3] Unit 9 companion notebook, *Time-optimal trajectories along a path, and for a robot arm*, Assignment 1.1. Discrete path-speed problem with centripetal constraints.
 
 [4] Duarte Antunes, *Unit 9 – Numerical Methods in Optimal Control*, notes, p. 7, discussion of Figure 3. Verification through simulation.
