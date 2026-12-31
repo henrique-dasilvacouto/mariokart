@@ -2,7 +2,7 @@
 
 One controller drives all three circuits in **92.64 s**, saving 3.94 s against the supplied baseline. The largest measured excursion is 3.7554 m against a 4 m limit.
 
-[Assignment brief](reference/Project1_MarioKart_Challenge.pdf) · [Experiment log](notes/assignment-runbook.md) · [Report draft](notes/assignment-runbook.md#working-report-draft)
+[Assignment brief](reference/Project1_MarioKart_Challenge.pdf) · [Experiment log](notes/assignment-runbook.md) · [Technical report](REPORT.md) · [PDF](REPORT.pdf)
 
 ## Reproduce the laps
 

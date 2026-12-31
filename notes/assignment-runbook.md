@@ -2,7 +2,7 @@
 
 ## Progress — 31 December 2026
 
-[Block C experiment](#5-block-c-doe-stage-1-lateral-budget-and-braking-15-min) · [Block D experiment](#6-block-d-doe-stage-2-steering-look-ahead-15-min) · [Working report draft](#working-report-draft)
+[Block C experiment](#5-block-c-doe-stage-1-lateral-budget-and-braking-15-min) · [Block D experiment](#6-block-d-doe-stage-2-steering-look-ahead-15-min) · [Technical report](../REPORT.md)
 
 Blocks A–E are complete. [Final validation](#final-validation) includes measured commands and sector times. Earlier trial results below are reference values until reproduced.
 
@@ -27,7 +27,7 @@ All six laps finished on track. The planner saved **4.08%** overall. Circuit 3 h
 - [x] E — froze controller `04f1ae6` unchanged. All three laps passed. Total 92.64 s.
 - [x] E — committed in `a6573f4`. Replacing only the supplied controller in memory reproduced 28.86, 31.76 and 32.02 s, all valid. The rest of `mariokart.py` and all of `tracks.py` matched the supplied Python backup.
 - [x] Repository layout — moved experiments, figures, reference files and this runbook. The simulator and supplied test remain in the root. Run commands from the repository root unless specified. Rechecked all three laps (92.64 s), ran all eight Block C settings and checked both plotting modules with file writes intercepted. See [README](../README.md).
-- [ ] F — consolidate the verified draft into `REPORT.md` as supporting documentation.
+- [x] F — completed the [report](../REPORT.md) and [reading copy](../REPORT.pdf). Suggested commit — `docs: derive Unit 9 speed planner and report controlled lap comparisons`
 - [ ] G/H — prepare the standalone function and record the video. Check runtime, playback and Canvas instructions before submission.
 
 **Submission check** — [Assignment brief](../reference/Project1_MarioKart_Challenge.pdf), pp. 4–5, specifies the function and a video of at most four minutes on Canvas. The brief does not list a separate report. Video and discussion count for 30%, methodology 30%, performance 25% and code quality and reproducibility 15%. Performance is relative to other submissions.
@@ -235,58 +235,24 @@ for i in (1, 2, 3):
 
 ## 8. Block F: report (30 min)
 
-## Working report draft
+The [technical report](../REPORT.md) supersedes the draft. The [eight-page PDF](../REPORT.pdf) includes the Unit 9 derivation on page 2, the 13 m braking example on page 3 and the controlled comparison on page 6. Appendix A records both sweeps. Appendix B contains the reproduction commands and references.
 
-### Approach
+### Separating steering and speed
 
-We minimised the sum of three lap times subject to a 4 m track half-width and bounded inputs. The supplied baseline targets 12 m/s with 6 m steering preview. Our controller keeps the same heading-error feedback law but uses a 4 m preview and varies target speed along the centreline. It receives the same geometric inputs on every circuit and never branches on circuit identity.
+**Question.** How much of the gain comes from speed planning when steering is held fixed? The original baseline and selected controller differ in both settings.
 
-Every 0.5 m, the planner uses the approximation $a_y = v^2 |\kappa|$ to set a local speed ceiling of $\sqrt{a_{lat}/|\kappa|}$, capped at 20 m/s on straights and gentle bends. A local limit alone cannot tell the kart when to brake. Using $v_{i+1}^2 = v_i^2 + 2a\Delta s$, a forward pass bounds the speed reachable under acceleration and a backward pass limits entry speed so the next corner is reachable under braking. The planner starts from rest, processes two laps and uses the second lap as its reference.
+**Method.** At revision `4dd9d05` we crossed two speed laws with two steering previews. All other defaults remained unchanged. We ran 12 laps and repeated the comparison directly from Appendix B.
 
-At each 0.02 s step the controller reads the reference 4 m ahead. It multiplies speed error by 2 and clips acceleration to −6 through +4 m/s². Steering is twice the wrapped heading error, clipped to ±25°.
+| Target | Preview (m) | C1 (s) | C2 (s) | C3 (s) | Total (s) | Clearance (m) |
+|---|---:|---:|---:|---:|---:|---:|
+| Constant | 6 | 29.44 | 33.82 | 33.32 | 96.58 | 0.35 |
+| Constant | 4 | 29.84 | 34.20 | 33.72 | 97.76 | 0.39 |
+| Planned | 4 | 28.86 | 31.76 | 32.02 | 92.64 | 0.24 |
+| Planned | 6 | 28.84 | 31.32 | 31.68 | 91.84 | −0.16 |
 
-Unit 9, lecture slides “A. Time-optimal path following”, separates a fixed geometric path from its timing. With squared path speed $b(s)=\dot{s}^2$, tangential acceleration is $b'(s)/2$ and lateral acceleration magnitude is $|\kappa(s)|b(s)$. Our forward and backward bounds approximate the first relation on a distance grid. The curvature cap uses the second. The companion notebook `A_9_TimeOptimalPathSpeed.ipynb.pdf` uses dynamic programming for a rest-to-rest example. Our two passes generate a reference for a moving finish, and steering feedback can depart from the centreline. We therefore claim no global optimum for the kart.
+**Interpretation.** Shortening preview at constant speed cost 1.18 s. Replacing the target at 4 m saved 5.12 s. The net gain was 3.94 s. With planned speed at 6 m, circuits 2 and 3 left the track, so the apparent 91.84 s total cannot count.
 
-The speed calculation uses a simplified longitudinal model. Following the verification principle in Unit 9 notes (p. 7, discussion of Fig. 3), we evaluate the resulting feedback controller in the supplied nonlinear simulator. This matters because the speed calculation alone cannot establish that the kart stays inside the track.
-
-### Final results
-
-| Circuit | Baseline (s) | Planner (s) | Saved (s) | Baseline excursion (m) | Planner excursion (m) |
-|---|---:|---:|---:|---:|---:|
-| 1 | 29.44 | 28.86 | 0.58 | 3.56 | 3.28 |
-| 2 | 33.82 | 31.76 | 2.06 | 3.64 | 3.41 |
-| 3 | 33.32 | 32.02 | 1.30 | 3.65 | 3.76 |
-| **Total time / worst excursion** | **96.58** | **92.64** | **3.94** | **3.65** | **3.76** |
-
-All six laps finished on track. The planner reduced total time by 4.08%. Circuit 2 contributed 2.06 s, just over half the gain, while reducing peak excursion by 0.23 m. Circuit 3 was the limiting case. Its peak excursion rose by 0.11 m, leaving 0.24 m clearance. Both steering preview and speed control changed from baseline, so the comparison cannot isolate their individual contributions.
-
-![Trajectories and longitudinal speed versus time for the baseline and planner](../figures/results.png)
-
-*Figure 1. The top row compares paths against the black track boundaries. The lower row shows longitudinal speed against elapsed time. Red denotes the planner and grey the baseline.*
-
-The early speed peak on circuit 2 reached 19.89 m/s, compared with a baseline peak of 12.09 m/s. Comparing the cars at equal centreline distances showed that the planner gained 1.78 s in the first quarter and lost 0.18 s in the second. On circuit 1 it recovered a 0.32 s opening deficit by gaining 0.82 s in the second quarter. Circuit 3 improved in every quarter despite having the smallest boundary margin.
-
-All 4,635 planner commands satisfied the input bounds. Steering ranged from −22.12° to 18.70°. Acceleration reached both limits, −6 and +4 m/s². The simulator measured a maximum excursion of 3.7554 m, leaving 0.2446 m at the closest sampled point.
-
-### Parameter choice and limitations
-
-We tested four lateral budgets (7.0 to 8.5 m/s² in steps of 0.5) and two braking magnitudes (5 and 6 m/s²). Seven configurations stayed on track. Six retained our additional 0.20 m reserve. Among these, the pairing of 8.0 and 6.0 m/s² gave the lowest total. Relaxing the reserve to accept 0.03 m clearance would save only 0.08 s. The reserve is a selection rule and gives no guarantee under disturbances.
-
-The lateral budget is a tuning parameter. The kart can cut corners under steering feedback, so its actual path curvature may differ from centreline curvature. The sweep compares a finite set of settings on the same three circuits used for evaluation. It establishes neither global optimality nor performance on unseen tracks.
-
-### Steering preview
-
-We varied steering preview from 3 to 6 m in 1 m increments at lateral budgets of 7 and 8 m/s², holding speed preview at 4 m. At 8 m/s², the gain from increasing steering preview from 3 to 4 m came entirely from circuit 2. Its 0.32 s improvement outweighed a combined 0.04 s loss on the other circuits. Minimum clearance fell from 0.80 to 0.24 m. A 5 m preview produced a faster valid total of 92.30 s but left only 0.05 m clearance. At 6 m, two circuits exceeded the boundary. All four settings at 7 m/s² met the reserve, but their best total was 93.12 s. We therefore retained 4 m at 8 m/s² for a total of 92.64 s.
-
-### Reproduction
-
-Use controller revision `04f1ae6` and the environment in `environment.yaml`. Activate `4sc000-mariokart`. For each track number 1, 2 and 3, run `python mariokart.py --track 1 --controller baseline --no-animate` and repeat with `--controller time_optimal`, substituting the track number. The Block C grid is in `doe.py` at that revision. Running the script normally also writes a CSV. The Block D snippet in `notes/assignment-runbook.md` reproduces the steering sweep.
-
-### Before transferring to REPORT.md
-
-- [x] D — steering comparison and choice documented.
-- [x] E — verified command limits and track clearance, inspected the figure and measured gains by quarter.
-- [ ] F — reconcile the tables with the final run, include the figure and revision, then transfer the verified sections to `REPORT.md`.
+**Decision for the video.** Explain why the two settings work together. Use the 13 m braking example to distinguish the planner's horizon from the feedback loop's 4 m lookup. The course notebook uses dynamic programming. Our implementation propagates speed bounds along the centreline.
 
 ## 9. Block G: video (40 min)
 
