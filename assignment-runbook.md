@@ -2,9 +2,9 @@
 
 ## Progress — 31 December 2026
 
-[Block C experiment](#5-block-c-doe-stage-1-lateral-budget-and-braking-15-min) · [Working report draft](#working-report-draft)
+[Block C experiment](#5-block-c-doe-stage-1-lateral-budget-and-braking-15-min) · [Block D experiment](#6-block-d-doe-stage-2-steering-look-ahead-15-min) · [Working report draft](#working-report-draft)
 
-Blocks A–C contain measured results. Blocks D and E still need verification on this revision. Earlier trial results below are reference values until reproduced.
+Blocks A–D contain measured results. Final validation is pending in Block E. Earlier trial results below are reference values until reproduced.
 
 - [x] Setup — verified the `4sc000-mariokart` environment and documentation commit `9830c03`.
 - [x] A — reproduced all three baseline times.
@@ -21,8 +21,10 @@ All six laps finished on track. The planner saved **4.08%** overall. Circuit 3 h
 
 - [x] B — committed as `04f1ae6`.
 - [x] C — ran all eight settings across three circuits. Six met the 0.20 m margin. Retain the controller defaults of 8.0 m/s² lateral acceleration and 6.0 m/s² braking.
-- [ ] Commit `assignment-runbook.md` — `docs: record braking and lateral acceleration sweep results`
-- [ ] Next — Block D. Compare steering look-ahead distances from 3 to 6 m.
+- [x] C — documented in `5cb7a41`.
+- [x] D — tested eight steering configurations. Keep 4 m steering preview at 8 m/s² lateral budget.
+- [ ] Commit `assignment-runbook.md` — `docs: quantify steering preview trade-offs across all three circuits`
+- [ ] Next — Block E. Verify the final commands, lap times and trajectories.
 
 Course references — [index](notes/course-index.md) and [methodology](notes/course-methodology-context.md).
 
@@ -129,36 +131,45 @@ python mariokart.py --track 3 --no-animate   # expect 32.02 s
 
 ## 6. Block D: DOE stage 2, steering look-ahead (15 min)
 
-**Why:** once the speed is set, the steering look-ahead decides how close to the edge the kart cuts corners. It is what limits the excursion.
+**Question.** How far ahead should the steering controller aim? A more distant target can steer the kart across a bend earlier. We tested whether time savings justified the resulting loss of clearance at the selected lateral budget and a more conservative one.
 
-**Edit** `doe.py`: change `GRID` to the values below, and `FIXED` to `{"look_ahead": 4.0, ...}`, but make `look_ahead` a grid key:
+**Method.** We ran 24 laps on controller revision `04f1ae6`. Only lateral budget and steering preview varied. Braking stayed at 6 m/s², the speed ceiling at 20 m/s and speed preview at 4 m. The 4 m steering cases reproduced Block C at both budgets. We applied the 0.20 m reserve to unrounded measurements.
+
+**Measurements.** C1–C3 are lap times in seconds. E1–E3 are peak excursions in metres. Margin is 4 m minus the largest excursion. The off-track total is shown for diagnosis only.
+
+| Budget (m/s²) | Preview (m) | C1 | C2 | C3 | Total (s) | E1 | E2 | E3 | Margin (m) | Decision |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 7 | 3 | 29.48 | 32.10 | 32.18 | 93.76 | 2.71 | 2.78 | 2.78 | 1.22 | Slower |
+| 7 | 4 | 29.54 | 31.96 | 32.18 | 93.68 | 3.06 | 2.96 | 3.23 | 0.77 | Slower |
+| 7 | 5 | 29.60 | 31.80 | 32.10 | 93.50 | 3.22 | 3.32 | 3.41 | 0.59 | Slower |
+| 7 | 6 | 29.54 | 31.62 | 31.96 | 93.12 | 3.23 | 3.66 | 3.53 | 0.34 | Slower |
+| 8 | 3 | 28.84 | 32.08 | 32.00 | 92.92 | 2.92 | 3.20 | 3.20 | 0.80 | Slower |
+| 8 | 4 | 28.86 | 31.76 | 32.02 | 92.64 | 3.28 | 3.41 | 3.76 | 0.24 | Selected |
+| 8 | 5 | 28.92 | 31.52 | 31.86 | 92.30 | 3.47 | 3.76 | 3.95 | 0.05 | Below reserve |
+| 8 | 6 | 28.84 | 31.32 | 31.68 | 91.84 | 3.50 | 4.16 | 4.07 | -0.16 | Off track |
+
+**Interpretation.** At 8 m/s², moving from 3 to 4 m saved 0.32 s on circuit 2 while costing 0.02 s each on circuits 1 and 3. The net gain was 0.28 s. The limiting circuit shifted from 2 to 3. Extending preview to 5 m saved another 0.34 s but left just 0.046 m on circuit 3. At 6 m, circuits 2 and 3 exceeded the boundary by 0.162 m and 0.074 m respectively.
+
+At 7 m/s² all four previews met the reserve. Even the quickest of these (6 m) took 93.12 s, 0.48 s longer than the selected configuration. The acceptable preview range therefore depends on the lateral budget.
+
+**Decision.** Six configurations passed both checks. Keep 4 m at 8 m/s² for the lowest qualifying total. If clearance takes priority, 3 m at the same budget gives 0.80 m clearance for a 0.28 s penalty.
+
+**Reproduce.** Run this Python snippet in the course environment from the repo root. It prints the two settings, three lap times, total, three excursions, margin and validity without changing the Block C grid.
 
 ```python
-GRID = {
-    "a_lat_max": [7.0, 8.0],
-    "look_ahead": [3.0, 4.0, 5.0, 6.0],
-}
-FIXED = {"a_dec": 6.0, "v_top": 20.0, "speed_look": 4.0}
+import mariokart as mk
+from functools import partial
+from itertools import product
+
+for budget, preview in product((7, 8), (3, 4, 5, 6)):
+    ctl = partial(mk.time_optimal_controller, a_lat_max=budget, look_ahead=preview,
+                  a_dec=6.0, speed_look=4.0, v_top=20.0)
+    laps = [mk.simulate(i, ctl, animate=False) for i in (1, 2, 3)]
+    times = [r["lap_time"] for r in laps]
+    excursions = [r["max_excursion"] for r in laps]
+    valid = all(r["finished"] and r["on_track"] for r in laps)
+    print(budget, preview, *times, sum(times), *excursions, 4-max(excursions), valid)
 ```
-
-Then `python doe.py`. That is 8 runs.
-
-**Results from my run (same code):**
-
-| a_lat_max | look_ahead | Total [s] | Margin [m] | Decision |
-|---|---|---|---|---|
-| 7.0 | 3.0 | 93.76 | 1.22 | |
-| 7.0 | 4.0 | 93.68 | 0.77 | |
-| 7.0 | 5.0 | 93.50 | 0.59 | |
-| 7.0 | 6.0 | 93.12 | 0.34 | |
-| 8.0 | 3.0 | 92.92 | 0.80 | Alternative: more margin |
-| **8.0** | **4.0** | **92.64** | **0.24** | **Winner** |
-| 8.0 | 5.0 | 92.30 | 0.05 | Rejected: margin under 0.2 m |
-| 8.0 | 6.0 | — | — | Rejected: infeasible |
-
-Apply the same decision rule. The winner is a_lat_max = 8.0 and look_ahead = 4.0, which is what the template already has.
-
-**Optional (5 min, skip if short on time):** `speed_look` in {2, 4} and `v_top` in {16, 20}. In my earlier sweep these changed the total by less than 0.5 s, so they are not worth the time.
 
 ## 7. Block E: freeze and validate (15 min)
 
@@ -196,7 +207,7 @@ At each 0.02 s step the controller reads the reference 4 m ahead. It multiplies 
 
 The speed calculation uses a simplified longitudinal model. Following the verification principle in [Unit 9, §5.2](notes/course-methodology-context.md), we evaluate the resulting feedback controller in the supplied nonlinear simulator. This matters because the speed calculation alone cannot establish that the kart stays inside the track.
 
-### Results through Block C
+### Results through Block D
 
 | Circuit | Baseline (s) | Planner (s) | Saved (s) | Baseline excursion (m) | Planner excursion (m) |
 |---|---:|---:|---:|---:|---:|
@@ -213,13 +224,17 @@ We tested four lateral budgets (7.0 to 8.5 m/s² in steps of 0.5) and two brakin
 
 The lateral budget is a tuning parameter. The kart can cut corners under steering feedback, so its actual path curvature may differ from centreline curvature. The sweep compares a finite set of settings on the same three circuits used for evaluation. It establishes neither global optimality nor performance on unseen tracks.
 
+### Steering preview
+
+We varied steering preview from 3 to 6 m in 1 m increments at lateral budgets of 7 and 8 m/s², holding speed preview at 4 m. At 8 m/s², the gain from increasing steering preview from 3 to 4 m came entirely from circuit 2. Its 0.32 s improvement outweighed a combined 0.04 s loss on the other circuits. Minimum clearance fell from 0.80 to 0.24 m. A 5 m preview produced a faster valid total of 92.30 s but left only 0.05 m clearance. At 6 m, two circuits exceeded the boundary. All four settings at 7 m/s² met the reserve, but their best total was 93.12 s. We therefore retained 4 m at 8 m/s² for a total of 92.64 s.
+
 ### Reproduction
 
-Use controller revision `04f1ae6` and the environment in `environment.yaml`. Activate `4sc000-mariokart`. For each track number 1, 2 and 3, run `python mariokart.py --track 1 --controller baseline --no-animate` and repeat with `--controller time_optimal`, substituting the track number. The Block C grid is in `doe.py` at that revision. Running the script normally also writes a CSV.
+Use controller revision `04f1ae6` and the environment in `environment.yaml`. Activate `4sc000-mariokart`. For each track number 1, 2 and 3, run `python mariokart.py --track 1 --controller baseline --no-animate` and repeat with `--controller time_optimal`, substituting the track number. The Block C grid is in `doe.py` at that revision. Running the script normally also writes a CSV. The Block D snippet in `assignment-runbook.md` reproduces the steering sweep.
 
 ### Before transferring to REPORT.md
 
-- [ ] D — add the measured steering comparison and explain the final preview choice.
+- [x] D — steering comparison and choice documented.
 - [ ] E — verify the final revision, input extrema and excursions. Use the speed and trajectory plots to locate gains and losses.
 - [ ] F — reconcile the tables with the final run, include the figure and revision, then transfer the verified sections to `REPORT.md`.
 
