@@ -153,7 +153,8 @@ mariokart-henrique/               the folder to zip manually
     tracks.py
     test_mariokart.py
     time_optimal_controller.py    only implementation of the chosen policy
-    doe.py                        experiment definitions, execution and ranking
+    doe.py                        hypotheses, factors, findings and command line
+    doe_utils.py                  simulation checks, geometry, ranking and output
     REPORT.pdf
     presentation.mp4              local recording, still ignored by Git
 ```
@@ -165,7 +166,7 @@ Keep report sources, figure scripts and build tools together outside the hand-in
 From the extracted hand-in with the environment active, use
 `python time_optimal_controller.py` for the submitted controller.
 The [examiner README](../mariokart-henrique/README.md) lists the separate
-DOE commands. Start with `python doe.py --check` and reproduce all implemented
+DOE commands. Start with `python doe.py --experiment_1` and reproduce all implemented
 stages with `python doe.py --all`. See decision 4.1 for the report and video.
 
 Proposed flow for a single figure in the report and a brief explanation in the video:
@@ -212,7 +213,7 @@ An isolated copy reproduced 28.86, 31.76 and 32.02 s (92.64 s total). The eight-
 
 ### Stage 2 — Reference and feasibility checks
 
-Starting from `086a3bb`, run `python doe.py --check` inside the hand-in folder. An isolated run took 2.71 s for 18 laps, about 0.45 s per three-lap configuration. The 36-row pilot should take roughly 16 s sequentially at this rate. No CSV is written by the check.
+Starting from `086a3bb`, run `python doe.py --experiment_1` inside the hand-in folder. An isolated run took 2.71 s for 18 laps, about 0.45 s per three-lap configuration. The 36-row pilot should take roughly 16 s sequentially at this rate. No CSV is written by the check.
 
 | Case | Total (s) | Minimum clearance (m) | Expected result |
 |---|---:|---:|---|
@@ -227,7 +228,7 @@ The starter's peak offset was 2.62405 m, correcting the earlier clearance and ru
 
 ### 3. Crossed pilot
 
-Starting from `427b23f`, run `python doe.py --pilot` in the hand-in folder.
+Starting from `427b23f`, run `python doe.py --experiment_3` in the hand-in folder.
 Section B’s full grid gave 36 distinct settings and 108 laps. An isolated
 rerun took 14.07 s and produced a byte-identical CSV. At that rate the
 eight-factor example above would take about 7.6 days sequentially.
@@ -270,7 +271,7 @@ and search budgets. Keep the 1.5 m case for trace inspection and the
 
 ### 4. Does shorter preview in bends help?
 
-From `7a04b02`, run `python doe.py --steering` inside the hand-in folder.
+From `7a04b02`, run `python doe.py --experiment_4` inside the hand-in folder.
 Use the curvature law above with κ₀ = 0.05 m⁻¹, putting the midpoint at
 a 20 m radius. This is a trial scale. The bend endpoint is approached as
 curvature increases. It is not a switch at the entrance to a bend.
@@ -316,10 +317,10 @@ each decision by running the same comparison.
 
 | Command after `python doe.py` | Question for the report | Evidence to show |
 |---|---|---|
-| `--check` | Can the results and failures be reproduced? | 96.58 s baseline and the 12.5 m/s rejection on C2 |
-| `--braking` | What did the extra reserve cost in this grid? | 92.64 s selected versus 92.56 s feasible |
-| `--pilot` | How do preview and ceiling interact? | 92.64 → 92.30 → 92.20 s at 8 m/s² |
-| `--steering` | Does adaptation help at the same budget? | 92.20 → 92.12 s at 8 m/s², then 91.96 s at 8.25 |
+| `--experiment_1` | Can the results and failures be reproduced? | 96.58 s baseline and the 12.5 m/s rejection on C2 |
+| `--experiment_2` | What did the extra reserve cost in this grid? | 92.64 s selected versus 92.56 s feasible |
+| `--experiment_3` | How do preview and ceiling interact? | 92.64 → 92.30 → 92.20 s at 8 m/s² |
+| `--experiment_4` | Does adaptation help at the same budget? | 92.20 → 92.12 s at 8 m/s², then 91.96 s at 8.25 |
 | `--all` | Can the investigation be replayed independently? | Live summary of stage winners, clearance and savings from baseline |
 
 **Submission decision.** Keep the archived PDF in reference/ only. Identify
@@ -345,8 +346,7 @@ diagram and experiment table. Return to the live summary and explain why
 Use the report as a visual aid. The existing recording cues cover v1.
 
 **Verification.** An isolated replay completed in 80.21 s. All three CSVs
-matched the individual runs byte for byte. Bare invocation and `--braking`
-also reproduced the same braking CSV.
+matched the individual runs byte for byte.
 
 **Maintenance.** Register each new experiment once in `EXPERIMENTS` so
 the individual command and full replay use the same code. Add refinement
@@ -354,7 +354,7 @@ when implemented. No extra summary file or packaging step.
 
 ### 5. Is the centreline restricting performance?
 
-From `3219f76`, run `python doe.py --path`. Compare the four finalists below
+From `3219f76`, run `python doe.py --experiment_5`. Compare the four finalists below
 at identical signed amplitudes. Both families initially won at the largest
 amplitude tested (1 m), so extend the same grid through 3 m. The final sweep
 includes the original trials. It yielded 43 valid settings out of 48 in
@@ -390,6 +390,40 @@ the three-circuit fixed 4 m total rose to 96.34 s. At 6 → 4, amplitude
 **Next checkpoint.** Refine near 1 m with both steering families and test
 speed preview and braking before selecting a controller. These results rank
 the tested combinations only. Preserve the centreline comparisons.
+
+### Presentation checkpoint after Stage 5
+
+Starting from `e9ab0b5`, use one experiment number in the code, examiner
+README, future report and video. The earlier stage numbers in these notes
+track development work. Keep them separate from examiner-facing numbers.
+Use `python doe.py --experiment_N` for one comparison or `python doe.py --all`
+for the complete argument. Choose an explicit experiment to avoid starting a sweep by accident.
+
+1. **Baseline.** Raising the constant target saves time but breaks the C2
+   boundary. Use the other references as checks for the experiments ahead.
+2. **Braking.** Compare feasible plans with and without the extra 20 cm
+   reserve. Separate that selection decision from the physical braking limit.
+3. **Preview and ceiling.** At the same lateral budget, show why removing
+   the ceiling has opposite effects at 1.5 m and 5 m preview.
+4. **Variable steering.** Compare at 8 m/s² before discussing the best
+   adaptive setting at 8.25 m/s².
+5. **Planning line.** Compare each winning path to its own zero-offset
+   control. Revisit which steering family wins when geometry changes.
+
+**Code walkthrough.** Open `doe.py` with the five experiment functions folded.
+Expand Experiment 5 to show the four plans, offset range and comparison
+with the matching zero-offset run. Open `doe_utils.py` only to explain
+a specific calculation such as the path normal or arc-length mapping.
+Keep the simulator constants and submitted policy in their original files.
+
+**Verification.** After removing the aliases and implicit braking sweep, an isolated
+`python doe.py --all` run took 110.70 s. All four CSVs matched the pre-refactor results byte for
+byte.
+
+For the video, run the full sequence and use the findings as prompts.
+Show a matched pair in the CSV if a change needs explanation. The final
+table compares milestones against the original baseline. The next comparison
+will be Experiment 6. Keep these numbers stable when adding it.
 
 
 ---

@@ -20,16 +20,19 @@ After recording, add `mariokart-henrique/presentation.mp4` locally and zip the f
 
 ## Experiments and generated files
 
-Run these commands from the root. Each writes or replaces the output listed beside it.
+Start with [doe.py](mariokart-henrique/doe.py) to review the five experiments in order.
+Change the factor levels in the corresponding experiment function. Shared simulation
+checks, path geometry, ranking and CSV output live in [doe_utils.py](mariokart-henrique/doe_utils.py).
+Keep both files in the hand-in. Run the commands below from the root.
 
 | Command | Output |
 |---|---|
-| `python mariokart-henrique/doe.py --check` | Six reference cases, no files written |
+| `python mariokart-henrique/doe.py --experiment_1` | Six reference cases, no files written |
+| `python mariokart-henrique/doe.py --experiment_2` | `mariokart-henrique/doe_results.csv` for the braking sweep |
+| `python mariokart-henrique/doe.py --experiment_3` | `mariokart-henrique/doe_pilot.csv` for the 36-setting comparison |
+| `python mariokart-henrique/doe.py --experiment_4` | `mariokart-henrique/doe_steering.csv` for fixed and adaptive preview |
+| `python mariokart-henrique/doe.py --experiment_5` | `mariokart-henrique/doe_path.csv` for matched planning lines |
 | `python mariokart-henrique/doe.py --all` | Reference checks, all four sweeps and a measured comparison in the terminal |
-| `python mariokart-henrique/doe.py --path` | `mariokart-henrique/doe_path.csv` for matched planning lines |
-| `python mariokart-henrique/doe.py --steering` | `mariokart-henrique/doe_steering.csv` for fixed and adaptive preview |
-| `python mariokart-henrique/doe.py --pilot` | `mariokart-henrique/doe_pilot.csv` for the 36-setting comparison |
-| `python mariokart-henrique/doe.py --braking` | `mariokart-henrique/doe_results.csv` for the braking sweep |
 | `PYTHONPATH=mariokart-henrique python -m experiments.controller_figures` | Steering, offset and speed planning figures in `figures/` |
 | `PYTHONPATH=mariokart-henrique python -m experiments.plot_results` | `figures/results.png` |
 | `PYTHONPATH=mariokart-henrique python -m experiments.make_track_figures --combined` | Track PDFs and MATLAB geometry exports in `figures/` |
