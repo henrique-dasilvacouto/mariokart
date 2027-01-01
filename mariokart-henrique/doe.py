@@ -4,6 +4,8 @@
 # Run with: > python doe.py --all
 
 import argparse
+import logging
+import sys
 from inspect import getdoc
 from math import inf
 from time import perf_counter
@@ -225,8 +227,8 @@ def experiment_6_refinement():
         ))
 
     # Step 2 — Rank plans before changing either feedback gain.
-    print("Kδ = steering gain, Kv = speed gain (1/s). Lap details are in the CSVs.")
-    print("\nPart A — Path amplitude, lateral budget, speed preview and braking")
+    utils.detail("Kδ = steering gain, Kv = speed gain (1/s). Lap details are in the CSVs.")
+    utils.detail("\nPart A — Path amplitude, lateral budget, speed preview and braking")
     best_plans, valid = utils.sweep(
         plans, "experiment_6a.csv", utils.path_controller, compact=True,
     )
@@ -240,7 +242,7 @@ def experiment_6_refinement():
             settings, k_delta=levels, k_vx=levels,
         ))
 
-    print("\nPart B — Steering and speed gains")
+    utils.detail("\nPart B — Steering and speed gains")
     winners, _ = utils.sweep(
         gains, "experiment_6b.csv", utils.path_controller, compact=True,
     )
@@ -286,11 +288,11 @@ def experiment_7_path_and_budget():
     winners, valid = utils.sweep(trials, "experiment_7.csv", utils.path_controller)
 
     # Step 3 — Compare each budget at the tuned gains and fixed 4 m preview.
-    print("\nTuned gains (5, 4)      1.0 m offset    1.2 m offset")
+    utils.detail("\nTuned gains (5, 4)      1.0 m offset    1.2 m offset")
     for budget in budgets:
         times = {r["offset_m"]: f"{r['total_s']:.2f} s" for r in valid
                  if r["k_delta"] == 5 and r["a_lat_max"] == budget}
-        print(f"  {budget:4.1f} m/s²          {times.get(1.0, 'invalid'):>15}"
+        utils.detail(f"  {budget:4.1f} m/s²          {times.get(1.0, 'invalid'):>15}"
               f"{times.get(1.2, 'invalid'):>16}")
 
     control = next(r for r in valid if r["k_delta"] == 5 and r["offset_m"] == 1
@@ -325,7 +327,7 @@ def experiment_8_corner_limits():
         fixed, offset_m=[1.1, 1.2, 1.3], a_lat_max=[9.25, 9.5, 9.75], k_vx=[4, 5],
     ))
 
-    print("Fixed 4 m preview. Kδ = steering gain, Kv = speed gain (1/s).")
+    utils.detail("Fixed 4 m preview. Kδ = steering gain, Kv = speed gain (1/s).")
     winners, valid = utils.sweep(
         trials, "experiment_8.csv", utils.path_controller, compact=True,
     )
@@ -394,6 +396,52 @@ def experiment_9_speed_feedback():
     return {f"9. Speed / {law}": row for law, row in winners.items()}
 
 
+# ====================================================================
+# Experiment 10 — Steering and speed preview after tuning
+# Run with: > python doe.py --experiment_10
+# ====================================================================
+
+def experiment_10_previews():
+    """
+    Hypothesis
+    With the tuned gains and offset path, steering and braking may
+    benefit from looking different distances ahead.
+    """
+
+    # Step 1 — Preserve the Experiment 9 control and its proportional gains.
+    plan = dict(UNCAPPED, offset_m=1.3, curvature_scale=0.05, k_delta=5, k_vx=4)
+    steering_previews = [1.5, 2, 2.5, 3, 3.5, 4]
+    speed_previews = [4, 6, 8, 9, 10, 11, 12]
+    budgets = [9, 9.5, 10]
+
+    # Step 2 — Cross both previews at three neighbouring lateral budgets.
+    trials = []
+    for distance in steering_previews:
+        fixed = dict(plan, straight_m=distance, bend_m=distance)
+        trials.extend(utils.combinations(fixed, speed_look=speed_previews, a_lat_max=budgets))
+    # Step 3 — Probe five gaps around the coarse winner (2.5 m, 8 m).
+    # These are exploratory checks, selected after inspecting the first grid.
+    for steering, speed in [(2.5, 7), (2.5, 7.5), (2.5, 8.5), (2.25, 8), (2.75, 8)]:
+        trials.append(dict(plan, straight_m=steering, bend_m=steering,
+                           speed_look=speed, a_lat_max=9.5))
+    valid = utils.preview_sweep(trials)
+
+    # Step 4 — Compare the fastest feasible times and break ties by clearance.
+    control = next(r for r in valid if r["straight_m"] == r["speed_look"] == 4
+                   and r["a_lat_max"] == 9.5)
+    ties = [r for r in valid if r["total_s"] == valid[0]["total_s"]]
+    best = max(ties, key=lambda r: r["margin_m"])
+    utils.print_best(valid, "Fixed")
+    utils.print_note(
+        "Finding",
+        f"Looking {best['straight_m']:g} m ahead for steering and "
+        f"{best['speed_look']:g} m for speed saved {control['total_s'] - best['total_s']:.2f} s. "
+        f"Steering reached its limit on {best['steer_limit_pct']:.1f}% of updates "
+        f"versus {control['steer_limit_pct']:.1f}% for the reference.",
+    )
+    return {"10. Preview tuning": best}
+
+
 EXPERIMENTS = {
     1: ("Baseline and reference checks", experiment_1_baseline),
     2: ("Braking and clearance", experiment_2_braking),
@@ -404,6 +452,7 @@ EXPERIMENTS = {
     7: ("Path amplitude and the lateral budget", experiment_7_path_and_budget),
     8: ("Is curvature-based speed limiting necessary?", experiment_8_corner_limits),
     9: ("Speed feedback with P, PI and PID", experiment_9_speed_feedback),
+    10: ("Steering and speed preview after tuning", experiment_10_previews),
 }
 
 
@@ -416,15 +465,21 @@ def main():
     mode.add_argument("--all", action="store_true", help="Run all experiments in order")
     args = parser.parse_args()
 
+    if args.all:
+        print("Full replay. Use --experiment_N for settings, ties and lap details.")
+    else:
+        logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
     start = perf_counter()
     summary = {}
     selected = EXPERIMENTS if args.all else [args.experiment]
     for number in selected:
         title, run = EXPERIMENTS[number]
         heading = f"Experiment {number} — {title}"
-        print(f"\n{heading}\n{'=' * len(heading)}")
-        utils.print_note("Hypothesis", getdoc(run).removeprefix("Hypothesis"))
-        print()
+        print(f"\n{heading}", flush=True)
+        if not args.all:
+            print("=" * len(heading))
+            utils.print_note("Hypothesis", getdoc(run).removeprefix("Hypothesis"))
+            print()
         summary.update(run())
 
     if args.all:

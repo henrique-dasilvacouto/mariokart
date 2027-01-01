@@ -38,10 +38,10 @@ for a quick verification. For the complete investigation, run
 python doe.py --all
 ```
 
-Allow roughly five minutes. Each experiment states its hypothesis, runs
-the simulations and prints a finding calculated from the results. The
+Allow roughly six minutes. The full replay prints progress and findings.
+Run an individual experiment for its hypothesis and detailed results. The
 final table compares total time and minimum clearance across all three
-circuits. Savings use the measured baseline. Experiments 2–9 replace
+circuits. Savings use the measured baseline. Experiments 2–10 replace
 their respective CSV files beside the script.
 
 | Run individually | Question |
@@ -55,6 +55,7 @@ their respective CSV files beside the script.
 | `python doe.py --experiment_7` | Does the path offset change which lateral budgets are feasible? |
 | `python doe.py --experiment_8` | Can the planner dispense with its corner-speed rule? |
 | `python doe.py --experiment_9` | Does the speed loop benefit from integral or derivative action? |
+| `python doe.py --experiment_10` | Should steering and speed use different preview distances after tuning? |
 
 The sweeps leave the controller defaults unchanged. To isolate one factor, compare
 rows with the other settings held constant. For example, at 8 m/s² the
@@ -216,6 +217,26 @@ reference changes. The final acceleration command is clipped in the controller.
 `saturated_pct` counts the percentage of updates at either acceleration
 limit, pooled over all three laps including launch. These diagnostics
 help interpret the result. The ranking still uses valid three-lap time.
+
+### Experiment 10 — Steering and speed preview after tuning
+
+Run `python doe.py --experiment_10` to replace `experiment_10.csv` (393 laps).
+Keep the 1.3 m offset and proportional gains (5, 4). Cross six fixed
+steering previews, seven speed previews and three lateral budgets. The
+first 126 rows evaluated include the 4 m / 4 m reference. Five extra
+comparisons probe gaps around the initial winner. The CSV is sorted by
+feasibility and total time. The column `steer_limit_pct` measures how
+often the steering command reaches either limit across all three laps.
+
+| Steering (m) | Speed (m) | Total (s) | Clearance (cm) | Steering at limit |
+|---:|---:|---:|---:|---:|
+| 4 | 4 | 87.20 | 7.78 | 2.0% |
+| 2.5 | 8 | 86.28 | 159.20 | 9.4% |
+| 2.5 | 7.5 | 86.26 | 150.93 | 9.2% |
+
+All three rows use a 9.5 m/s² lateral budget. The last two differ by one
+simulator step. The 86.26 s result is the fastest tested candidate. The
+standalone controller still uses the initial settings pending selection.
 
 ## Verify with a fresh course simulator
 

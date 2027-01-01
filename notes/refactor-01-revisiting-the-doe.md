@@ -505,6 +505,7 @@ Only simulator constraints are hard limits. Keep these distinctions in v2.
 | 7. Joint check | Cross both gain pairs and both offsets. Step above 9 twice by 0.5 to see whether both paths fail together. | Extending one variable at a time would have stopped at the first failure for 1 m. The lateral budget is still a design choice. | Only 1.2 m passed at 9.5. Both failed at 10. Ask whether braking passes can work without a corner target. |
 | 8. Corner limits | Remove the budget outright, then halve local steps to 0.1 m and 0.25 m/s². | Track validity is observed after the manoeuvre. With no future speed reduction the backward pass has no reason to brake. A tie also hides different circuit margins. | The unrestricted run requested full acceleration throughout. Three finite settings tied. Keep the 7.78 cm case and test the feedback structure separately. |
 | 9. Feedback | Gains mattered in Experiment 6. Persistent speed error and frequent saturation justify testing speed before steering. Hold the selected path fixed. | A small tracking error can coexist with a slower lap. Higher gains cannot command more than +4 m/s². Testing only one path limits generalisation. | P at 6 reduced mean absolute error from 3.316 to 3.278 m/s versus P at 4 but lost 0.04 s. Keep P at 4 for independent verification. |
+| 10. Preview interaction | Earlier tuning kept steering and speed preview at or near 4 m. Cross them again after changing gains and geometry. | A short steering target and an early speed reference serve different purposes. Varying one alone can hide a useful combination. | At budget 9.5, changing steering alone from 4 to 2.5 m cost 0.04 s. With speed preview at 8 m the same change saved 0.64 s. |
 
 **Figure for v2.** Use the three valid tuned cases (1 m, 9), (1.2 m, 9)
 and (1.2 m, 9.5). The first pair isolates geometry and the second isolates
@@ -601,6 +602,56 @@ reproduced their CSVs byte for byte. Additional checks exercised both signs
 of sustained saturation, zero initial derivative and a reference step at
 constant measured speed. The default controller still uses proportional
 feedback. Controller selection remains a separate checkpoint.
+### 10. Final preview comparison and selection recommendation
+
+Starting from `b2eac55`, run `python doe.py --experiment_10`. The original
+stopping rule closed the offset search. A specific unresolved interaction
+justified one further check. Experiment 6 used only 3 and 4 m speed preview
+at the original gains. Experiments 7–9 kept both distances at 4 m. The
+speed reference can anticipate braking while the steering target stays
+close. Both also affect the driven line and the speed entering each turn.
+
+**Design.** The initial 3.5–4.5 m steering and 3–5 m speed check improved
+towards shorter steering and longer speed preview. Widen the grid to
+1.5–4 m steering in 0.5 m steps and 4, 6, 8, 9, 10, 11, 12 m speed.
+Cross budgets 9, 9.5 and 10 m/s² to bracket the previous setting. Keep
+the offset at 1.3 m and gains at (5, 4). Of 126 grid trials, 125 passed.
+The 4 m / 4 m case at 10 failed on C3. The best grid point was interior.
+
+**Matched comparison at 9.5 m/s².** Times in seconds.
+
+| Steering preview | Speed preview 4 m | Speed preview 8 m |
+|---|---:|---:|
+| 4 m | 87.20 | 86.92 |
+| 2.5 m | 87.24 | 86.28 |
+
+The 0.68 s difference between the two steering effects is evidence of
+interaction. This is a useful four-cell graphic for the report. Earlier
+speed lookup affects acceleration as well as braking, so timing alone
+cannot identify which transient caused each gain.
+
+**Five exploratory checks.** At 2.5 m steering, speed previews 7, 7.5
+and 8.5 m returned 86.36, 86.26 and 86.38 s. At 8 m speed, steering
+previews 2.25 and 2.75 m returned 86.48 and 86.50 s. These were chosen
+after observing the grid. They are not independent validation data.
+
+**Selection.** Require completion and valid commands and track position on
+all three circuits. Minimise summed simulator ticks. Prefer greater minimum
+clearance on exact ties. The fastest tested row uses 2.5 m steering, 7.5 m
+speed, lateral budget 9.5 m/s², 6 m/s² planned braking, no top-speed cap,
+the 0.5 m grid, 1.3 m amplitude and proportional gains (5, 4). Replaying
+C3, C2, C1 independently gave 29.84, 29.74, 26.68 s. C3 limited clearance
+to 1.5093 m. Steering reached its bound on 398/4316 updates versus 86/4363
+for the reference. Record this cost, even though no steering-rate penalty
+is specified. The 8 m speed alternative is one tick slower.
+
+Freeze the search. No global optimum or robustness claim follows from
+these deterministic tests. Earlier PI/PID results were conditional on
+4 m previews. Next, reproduce the selected row in the standalone controller
+and verify all three laps against the original simulator. For the video,
+prepare the full replay in advance and show the summary. The full run
+exceeds the recording time limit.
+
 
 ---
 

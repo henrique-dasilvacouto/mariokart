@@ -1,6 +1,7 @@
 """Simulation, geometry and result handling shared by the DOE experiments."""
 
 import csv
+import logging
 from functools import partial
 from inspect import signature
 from itertools import product
@@ -13,6 +14,10 @@ import numpy as np
 
 import mariokart as mk
 from time_optimal_controller import time_optimal_controller
+
+
+# Individual runs show tables. The combined replay keeps the findings.
+detail = logging.getLogger("doe").info
 
 
 def checked(controller):
@@ -94,7 +99,7 @@ def check_references():
     ]
     rows = {}
     start = perf_counter()
-    print(f"{'Reference':23} {'Time (s)':>9} {'Clearance (m)':>14}  Result")
+    detail(f"{'Reference':23} {'Time (s)':>9} {'Clearance (cm)':>14}  Result")
     for name, controller, target, expected, failure in cases:
         row = evaluate(controller, vx_ref=target)
         times = tuple(row[f"lap{i}"] for i in (1, 2, 3))
@@ -102,11 +107,11 @@ def check_references():
                 or row["failure"] != failure or row["feasible"] != (not failure)):
             raise SystemExit(f"Reference mismatch for {name}: {row}")
         rows[name] = row
-        print(f"{name:23} {row['total_s']:9.2f} {row['margin_m']:+14.5f}  "
+        detail(f"{name:23} {row['total_s']:9.2f} {100 * row['margin_m']:+14.3f}  "
               f"{failure or 'valid'}")
     if min(rows, key=lambda name: ranking(rows[name])) != "5 m preview, uncapped":
         raise SystemExit("Incorrect ranking of reference configurations")
-    print(f"\nReference checks passed in {perf_counter() - start:.2f} s. No CSV written.")
+    print(f"Reference checks passed in {perf_counter() - start:.2f} s. No CSV written.")
     return rows
 
 
@@ -253,7 +258,7 @@ def speed_feedback(kp, ki, kd, filter_time, trace):
 def feedback_sweep(plan, trials):
     """Replay the same path for each speed law, retaining matched comparisons."""
     start = perf_counter()
-    print(f"Running {len(trials)} configurations ({3 * len(trials)} laps)...", flush=True)
+    detail(f"Running {len(trials)} configurations ({3 * len(trials)} laps)...")
     policy = partial(path_controller, **plan)
     rows = []
     for trial in trials:
@@ -277,7 +282,7 @@ def sweep(trials, filename, controller=time_optimal_controller, *, compact=False
     allowed = set(signature(time_optimal_controller).parameters)
     allowed.update(signature(controller).parameters)
     count = len(trials)
-    print(f"Running {count} configurations ({3 * count} laps)...", flush=True)
+    detail(f"Running {count} configurations ({3 * count} laps)...")
     start = perf_counter()
     rows = []
     for settings in trials:
@@ -293,7 +298,7 @@ def sweep(trials, filename, controller=time_optimal_controller, *, compact=False
         return {"Best": valid[0]}, valid
 
     if compact:
-        print("\nPreview    Valid  Time (s)  Margin (cm)  Offset (m)  Budget (m/s²)  Kδ  Kv")
+        detail("\nPreview    Valid  Time (s)  Margin (cm)  Offset (m)  Budget (m/s²)  Kδ  Kv")
     winners = {}
     for label, fixed in (("Fixed", True), ("Adaptive", False)):
         if not any((r["straight_m"] == r["bend_m"]) == fixed for r in rows):
@@ -308,20 +313,38 @@ def sweep(trials, filename, controller=time_optimal_controller, *, compact=False
     return winners, valid
 
 
+def preview_sweep(trials):
+    """Count steering saturation independently of track feasibility."""
+    start = perf_counter()
+    detail(f"Running {len(trials)} configurations ({3 * len(trials)} laps)...")
+    rows = []
+    for settings in trials:
+        turns = []
+
+        def drive(*args, **kwargs):
+            steering, acceleration = path_controller(*args, **settings, **kwargs)
+            turns.append(abs(steering) == mk.MAX_STEER)
+            return steering, acceleration
+
+        result = evaluate(drive)
+        rows.append({**settings, **result, "steer_limit_pct": 100 * np.mean(turns)})
+    return save_results(rows, "experiment_10.csv", start)
+
+
 def print_feedback_results(valid):
     """Report each family's fastest feasible runs, including ties."""
-    print("\nLaw    Valid   Time (s)   Margin (cm)      Kp      Ki      Kd")
+    detail("\nLaw    Valid   Time (s)   Margin (cm)      Kp      Ki      Kd")
     winners = {}
     for law in ("P", "PI", "PID"):
         group = [r for r in valid if r["law"] == law]
         if not group:
-            print(f"{law:<4}       0")
+            detail(f"{law:<4}       0")
             continue
         winners[law] = group[0]
         for row in group:
             if row["total_s"] != group[0]["total_s"]:
                 break
-            print(f"{law:<4}{len(group):8}{row['total_s']:11.2f}{100 * row['margin_m']:14.3f}"
+            detail(f"{law:<4}{len(group):8}{row['total_s']:11.2f}{100 * row['margin_m']:14.3f}"
                   f"{row['kp']:8g}{row['ki']:8.3g}{row['kd']:8.3g}")
     return winners
 
@@ -329,14 +352,14 @@ def print_feedback_results(valid):
 def print_comparison(group, label):
     """Keep all ties visible without repeating the shared planner settings."""
     if not group:
-        print(f"{label:<10}     0")
+        detail(f"{label:<10}     0")
         return
     for index, row in enumerate(group):
         if row["total_s"] != group[0]["total_s"]:
             break
         name = label if index == 0 else "  tie"
         count = str(len(group)) if index == 0 else ""
-        print(f"{name:<10}{count:>6}{row['total_s']:10.2f}{100 * row['margin_m']:13.3f}"
+        detail(f"{name:<10}{count:>6}{row['total_s']:10.2f}{100 * row['margin_m']:13.3f}"
               f"{row['offset_m']:12g}{row['a_lat_max']:15g}"
               f"{row['k_delta']:4g}{row['k_vx']:4g}")
 
@@ -352,7 +375,7 @@ def print_best(valid, strategy=None):
     heading = "Fastest valid run"
     if strategy:
         heading = f"{strategy} preview ({len(valid)} valid)"
-    print(f"\n{heading}")
+    detail(f"\n{heading}")
     if not valid:
         return
 
@@ -360,11 +383,11 @@ def print_best(valid, strategy=None):
         if row["total_s"] != valid[0]["total_s"]:
             break
         if index:
-            print("\nTied configuration")
-        print(f"  Total time          {row['total_s']:.2f} s")
-        print(f"  Minimum clearance   {100 * row['margin_m']:.3f} cm")
+            detail("\nTied configuration")
+        detail(f"  Total time          {row['total_s']:.2f} s")
+        detail(f"  Minimum clearance   {100 * row['margin_m']:.3f} cm")
         laps = "   ".join(f"C{i}  {row[key]:.2f} s" for i, key in enumerate(("lap1", "lap2", "lap3"), 1))
-        print(f"  Lap times           {laps}")
+        detail(f"  Lap times           {laps}")
 
         preview = row.get("look_ahead", row.get("straight_m"))
         steering = f"{preview:g} m"
@@ -372,28 +395,33 @@ def print_best(valid, strategy=None):
             steering = f"{preview:g} m straight, {row['bend_m']:g} m bend"
         ceiling = "Uncapped" if row["v_top"] == inf else f"{row['v_top']:g} m/s"
 
-        print("\nPlanner settings")
-        print(f"  Steering preview    {steering}")
-        print(f"  Speed ceiling       {ceiling:<12}  Speed preview     {row['speed_look']:g} m")
-        print(f"  Lateral budget      {row['a_lat_max']:g} m/s²".ljust(36)
+        detail("\nPlanner settings")
+        detail(f"  Steering preview    {steering}")
+        detail(f"  Speed ceiling       {ceiling:<12}  Speed preview     {row['speed_look']:g} m")
+        detail(f"  Lateral budget      {row['a_lat_max']:g} m/s²".ljust(36)
               + f"Grid spacing      {row['ds']:g} m")
-        print(f"  Planned braking     {row['a_dec']:g} m/s²".ljust(36)
+        detail(f"  Planned braking     {row['a_dec']:g} m/s²".ljust(36)
               + f"Steering gain     {row['k_delta']:g}")
         if strategy == "Adaptive":
-            print(f"  Curvature scale     {row['curvature_scale']:g} 1/m")
+            detail(f"  Curvature scale     {row['curvature_scale']:g} 1/m")
         if "k_vx" in row:
-            print(f"  Speed gain          {row['k_vx']:g} 1/s")
+            detail(f"  Speed gain          {row['k_vx']:g} 1/s")
         if "offset_m" in row:
-            print(f"  Path amplitude      {row['offset_m']:g} m")
+            detail(f"  Path amplitude      {row['offset_m']:g} m")
 
 
 def print_summary(summary, start):
     """Compare the measured three-lap totals with the baseline."""
     baseline_time = summary["1. Baseline"]["total_s"]
-    print("\nThree-circuit results (one representative per tied time)")
-    print(f"{'Experiment':<23} {'Time (s)':>9} {'Clearance (m)':>14} {'Saved vs baseline':>18}")
+    print("\nThree-circuit results")
+    print("-" * 67)
+    print(f"{'Experiment':<23} {'Time (s)':>9} {'Clearance (cm)':>14} {'Saved vs baseline':>18}")
     for label, row in summary.items():
         elapsed = row["total_s"]
         saving = (baseline_time - elapsed) / baseline_time
-        print(f"{label:<23} {elapsed:9.2f} {row['margin_m']:14.5f} {saving:18.2%}")
+        print(f"{label:<23} {elapsed:9.2f} {100 * row['margin_m']:14.3f} {saving:18.2%}")
+    best = min(summary.values(), key=lambda row: (row["total_s"], -row["margin_m"]))
+    print("-" * 67)
+    print(f"Best tested  {best['total_s']:.2f} s  |  {100 * best['margin_m']:.3f} cm clearance"
+          f"  |  {baseline_time - best['total_s']:.2f} s saved")
     print(f"Completed in {perf_counter() - start:.2f} s.")

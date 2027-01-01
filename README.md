@@ -20,7 +20,7 @@ After recording, add `mariokart-henrique/presentation.mp4` locally and zip the f
 
 ## Experiments and generated files
 
-Start with [doe.py](mariokart-henrique/doe.py) to review the nine experiments in order.
+Start with [doe.py](mariokart-henrique/doe.py) to review the ten experiments in order.
 Change the factor levels in the corresponding experiment function. Shared simulation
 checks, path geometry, ranking and CSV output live in [doe_utils.py](mariokart-henrique/doe_utils.py).
 Keep both files in the hand-in. Run the commands below from the root.
@@ -36,7 +36,8 @@ Keep both files in the hand-in. Run the commands below from the root.
 | `python mariokart-henrique/doe.py --experiment_7` | `experiment_7.csv` beside the script |
 | `python mariokart-henrique/doe.py --experiment_8` | `experiment_8.csv` beside the script |
 | `python mariokart-henrique/doe.py --experiment_9` | `experiment_9.csv` for the P, PI and PID speed comparison |
-| `python mariokart-henrique/doe.py --all` | Reference checks, all nine sweeps and a measured comparison in the terminal |
+| `python mariokart-henrique/doe.py --experiment_10` | `experiment_10.csv` for the final preview comparison |
+| `python mariokart-henrique/doe.py --all` | All ten experiments with concise findings and a final comparison |
 | `PYTHONPATH=mariokart-henrique python -m experiments.controller_figures` | Steering, offset and speed planning figures in `figures/` |
 | `PYTHONPATH=mariokart-henrique python -m experiments.plot_results` | `figures/results.png` |
 | `PYTHONPATH=mariokart-henrique python -m experiments.make_track_figures --combined` | Track PDFs and MATLAB geometry exports in `figures/` |
