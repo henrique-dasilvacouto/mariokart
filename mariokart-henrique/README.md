@@ -31,7 +31,7 @@ planned 7.5 m ahead. The dimensionless steering gain is 5 and the speed
 gain is 4 s⁻¹. The speed plan uses a 0.5 m grid, a 9.5 m/s² lateral budget, 6 m/s² planned braking and no
 global speed ceiling. All three circuits use these same settings.
 
-[REPORT.pdf](REPORT.pdf) explains the ten experiments on pages 5–11, compares results on page 12 and verifies the selected controller on pages 13–14. Appendix A covers reproduction. Appendix B lists the factor levels and counts for the 550 evaluations.
+[REPORT.pdf](REPORT.pdf) explains the eleven experiments in Section 4, compares results in Section 5 and verifies the selected controller in Section 6. Appendix A covers reproduction. Appendix B lists the factor levels and counts for 553 evaluations. Appendix C describes AI assistance and implementation checks.
 
 ## Replay the investigation
 
@@ -51,7 +51,7 @@ python doe.py --all
 Allow roughly six minutes. The full replay prints progress and findings.
 Run an individual experiment for its hypothesis and detailed results. The
 final table compares total time and minimum clearance across all three
-circuits. Savings use the measured baseline. Experiments 2–10 replace
+circuits. Savings use the measured baseline. Experiments 2–11 replace
 their respective CSV files in `output-experiments/` beside this script.
 The runner creates the directory if needed. No CSV is required as input.
 
@@ -74,6 +74,7 @@ supplied results, run it in a second copy of the folder.
 | `python doe.py --experiment_8` | Can the planner dispense with its corner-speed rule? |
 | `python doe.py --experiment_9` | Does the speed loop benefit from integral or derivative action? |
 | `python doe.py --experiment_10` | Should steering and speed use different preview distances after tuning? |
+| `python doe.py --experiment_11` | Does placing more planning points in slow bends reduce time? |
 
 The sweeps leave the controller defaults unchanged. To isolate one factor, compare
 rows with the other settings held constant. For example, at 8 m/s² the
@@ -254,6 +255,15 @@ often the steering command reaches either limit across all three laps.
 All three rows use a 9.5 m/s² lateral budget. The last two differ by one
 simulator step. The 86.26 s result is the fastest feasible setting tested.
 The standalone controller uses this setting by default.
+
+### Experiment 11 — Spatial grid sensitivity
+
+Run `python doe.py --experiment_11` to replace `experiment_11.csv` (nine laps).
+The original grid reproduces Experiment 3 at 92.20 s. The uniform and
+adaptive grids share the same point counts and closing interval treatment.
+Both take 92.24 s. The minimum clearances are 4.64 and 7.70 cm respectively.
+This comparison uses the centreline. The selected Experiment 10 controller
+keeps its original fixed spacing.
 
 ## Verify with a fresh course simulator
 

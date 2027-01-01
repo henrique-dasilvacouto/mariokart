@@ -442,6 +442,32 @@ def experiment_10_previews():
     return {"10. Preview tuning": best}
 
 
+# ====================================================================
+# Experiment 11 — Spatial grid sensitivity
+# Run with: > python doe.py --experiment_11
+# ====================================================================
+
+def experiment_11_grid():
+    """
+    Hypothesis
+    Redistributing the same number of points towards slow bends may
+    reduce lap time compared with equal spacing around the full lap.
+    """
+    # Step 1 — Reproduce the uncapped centreline control from Experiment 3.
+    settings = dict(UNCAPPED, look_ahead=5, a_lat_max=8, k_vx=2, offset_m=0)
+
+    # Step 2 — Match the point count and closing segment treatment.
+    rows = utils.grid_sweep(settings, ["fixed", "uniform", "adaptive"])
+    uniform, adaptive = rows["uniform"], rows["adaptive"]
+
+    # Step 3 — Compare the two matched grids separately from the fixed control.
+    change = adaptive["total_s"] - uniform["total_s"]
+    utils.print_note("Finding", f"Redistribution changed total time by {change:+.2f} s. "
+                     f"Clearance changed from {100 * uniform['margin_m']:.2f} cm "
+                     f"to {100 * adaptive['margin_m']:.2f} cm.")
+    return {f"11. Grid / {mode}": row for mode, row in rows.items()}
+
+
 EXPERIMENTS = {
     1: ("Baseline and reference checks", experiment_1_baseline),
     2: ("Braking and clearance", experiment_2_braking),
@@ -453,6 +479,7 @@ EXPERIMENTS = {
     8: ("Is curvature-based speed limiting necessary?", experiment_8_corner_limits),
     9: ("Speed feedback with P, PI and PID", experiment_9_speed_feedback),
     10: ("Steering and speed preview after tuning", experiment_10_previews),
+    11: ("Spatial grid sensitivity", experiment_11_grid),
 }
 
 

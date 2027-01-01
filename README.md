@@ -23,7 +23,7 @@ compare the baseline, initial speed plan and selected controller.
 
 ## Experiments and generated files
 
-Start with [doe.py](mariokart-henrique/doe.py) to review the ten experiments in order.
+Start with [doe.py](mariokart-henrique/doe.py) to review the eleven experiments in order.
 Change the factor levels in the corresponding experiment function. Shared simulation
 checks, ranking and CSV output live in [doe_utils.py](mariokart-henrique/doe_utils.py).
 The standalone controller builds the planning line and speed profile.
@@ -31,7 +31,7 @@ Keep both files in the hand-in. Run the commands below from the root.
 
 The DOE creates `mariokart-henrique/output-experiments/` automatically.
 Run `python -B mariokart-henrique/doe.py --all` before packaging to refresh
-all ten CSVs. Include this local folder in the manual ZIP. Git ignores it,
+all eleven CSVs. Include this local folder in the manual ZIP. Git ignores it,
 so a fresh clone needs the replay to populate it. Exclude `__pycache__/`.
 The `-B` option prevents new bytecode files during the run.
 
@@ -47,9 +47,10 @@ The `-B` option prevents new bytecode files during the run.
 | `python mariokart-henrique/doe.py --experiment_8` | `experiment_8.csv` |
 | `python mariokart-henrique/doe.py --experiment_9` | `experiment_9.csv` for the P, PI and PID speed comparison |
 | `python mariokart-henrique/doe.py --experiment_10` | `experiment_10.csv` for the final preview comparison |
-| `python mariokart-henrique/doe.py --all` | All ten experiments with concise findings and a final comparison |
+| `python mariokart-henrique/doe.py --experiment_11` | `experiment_11.csv` for the matched spatial grids |
+| `python mariokart-henrique/doe.py --all` | All eleven experiments with concise findings and a final comparison |
 | `PYTHONPATH=mariokart-henrique python -m experiments.controller_figures` | Circuits, feedback, DOE workflow, steering, offset and speed planning figures in `figures/` |
-| `PYTHONPATH=mariokart-henrique python -m experiments.plot_results` | `figures/results.png` and `figures/clearance.png` |
+| `PYTHONPATH=mariokart-henrique python -m experiments.plot_results` | Trajectory, clearance, planning line and spatial grid figures in `figures/` |
 | `PYTHONPATH=mariokart-henrique python -m experiments.make_track_figures --combined` | Track PDFs and MATLAB geometry exports in `figures/` |
 | `(cd figures && python ../mariokart-henrique/test_mariokart.py)` | Geometry checks, supplied baseline and stub and `figures/trajectories.png` |
 

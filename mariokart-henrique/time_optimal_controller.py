@@ -37,6 +37,7 @@ def time_optimal_controller(
     bend_m: float | None = None,
     curvature_scale: float = 0.05,
     speed_feedback=None,
+    grid_mode: str = "fixed",
     **_ignored: object,
 ) -> tuple[float, float]:
     """Return steering (rad) and longitudinal acceleration (m/s²).
@@ -107,8 +108,32 @@ def time_optimal_controller(
         line = np.vstack((line, line[0]))
         return check_path(line), line
 
+    def plan_speeds(grid, lengths):
+        """Apply the same two passes to fixed or variable segment lengths."""
+        curvature = curvature_at_s(grid, distances, points, ds=1.0)
+        corner_limits = vmax_from_lateral_acc(curvature, a_lat_max)
+
+        # Plan over two laps so the initial rest condition falls on the first.
+        speeds = np.tile(np.minimum(v_top, corner_limits), 2)
+        speeds[0] = 0.0
+
+        # Forward: limit each speed to what the kart can reach in one step.
+        steps = np.tile(lengths, 2)
+        accel_step = 2 * max_accel * steps
+        for i in range(1, len(speeds)):
+            reachable = np.sqrt(speeds[i - 1] ** 2 + accel_step[i - 1])
+            speeds[i] = min(speeds[i], reachable)
+
+        # Backward: leave enough distance to brake for the next speed limit.
+        brake_step = 2 * a_dec * steps
+        for i in range(len(speeds) - 2, -1, -1):
+            entry_limit = np.sqrt(speeds[i + 1] ** 2 + brake_step[i])
+            speeds[i] = min(speeds[i], entry_limit)
+
+        return speeds[len(grid):]
+
     # 2. Reuse the speed plan while the track and planning settings match.
-    settings = (offset_m, a_lat_max, v_top, max_accel, a_dec, ds)
+    settings = (offset_m, a_lat_max, v_top, max_accel, a_dec, ds, grid_mode)
     profile = getattr(time_optimal_controller, "_profile", None)
     if (
         profile is None
@@ -118,24 +143,21 @@ def time_optimal_controller(
     ):
         distances, points = offset_path()
         grid = np.arange(0.0, distances[-1], ds)
-        curvature = curvature_at_s(grid, distances, points, ds=1.0)
-        corner_limits = vmax_from_lateral_acc(curvature, a_lat_max)
-
-        # Plan over two laps so the initial rest condition falls on the first.
-        speeds = np.tile(np.minimum(v_top, corner_limits), 2)
-        speeds[0] = 0.0
-
-        # Forward: limit each speed to what the kart can reach in one step.
-        accel_step = 2 * max_accel * ds
-        for i in range(1, len(speeds)):
-            reachable = np.sqrt(speeds[i - 1] ** 2 + accel_step)
-            speeds[i] = min(speeds[i], reachable)
-
-        # Backward: leave enough distance to brake for the next speed limit.
-        brake_step = 2 * a_dec * ds
-        for i in range(len(speeds) - 2, -1, -1):
-            entry_limit = np.sqrt(speeds[i + 1] ** 2 + brake_step)
-            speeds[i] = min(speeds[i], entry_limit)
+        speeds = plan_speeds(grid, np.full(len(grid), ds))
+        if grid_mode != "fixed":
+            # Experiment 11 keeps the point count and closes the lap exactly.
+            length = distances[-1]
+            if grid_mode == "uniform":
+                grid = np.linspace(0, length, len(grid), endpoint=False)
+            elif grid_mode == "adaptive":
+                positions = np.append(grid, length)
+                travel = 2 * np.diff(positions) / (speeds + np.roll(speeds, -1))
+                times = np.r_[0.0, np.cumsum(travel)]
+                grid = np.interp(np.linspace(0, times[-1], len(grid), endpoint=False),
+                                 times, positions)
+            else:
+                raise ValueError(f"Unknown grid mode: {grid_mode}")
+            speeds = plan_speeds(grid, np.diff(np.append(grid, length)))
 
         profile = {
             "distances": s_dist,
@@ -144,7 +166,7 @@ def time_optimal_controller(
             "path_distances": distances,
             "path_points": points,
             "grid": grid,
-            "speeds": speeds[len(grid) :],
+            "speeds": speeds,
         }
         time_optimal_controller._profile = profile
 

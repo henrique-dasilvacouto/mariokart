@@ -4,7 +4,7 @@
 
 [Report v2](../mariokart-henrique/REPORT.pdf) · [Experiment decisions](refactor-01-revisiting-the-doe.md) · [Run instructions](../mariokart-henrique/README.md) · [Build instructions](../README.md#rebuild-the-report)
 
-Experiment 10 completed all three circuits in **86.26 s** (26.68, 29.74 and 29.84 s). The [verification record](refactor-01-revisiting-the-doe.md#standalone-controller-verification) covers the selected controller. Report pages 12–14 contain the comparison and track checks.
+Experiment 10 completed all three circuits in **86.26 s** (26.68, 29.74 and 29.84 s). The [verification record](refactor-01-revisiting-the-doe.md#standalone-controller-verification) covers the selected controller. Report Sections 5 and 6 contain the comparison and track checks.
 
 **Submission check** — [Assignment brief](../reference/Project1_MarioKart_Challenge.pdf), pp. 4–5, specifies the function and a video of at most four minutes on Canvas. The brief does not list a separate report. Video and discussion count for 30%, methodology 30%, performance 25% and code quality and reproducibility 15%. Performance is relative to other submissions.
 
@@ -12,9 +12,9 @@ Course references — [index](course-index.md) and [methodology](course-methodol
 
 ## Remaining checks
 
-- [ ] Review the 19-page PDF on the iPad. Rebuild after any edits to REPORT.md.
+- [ ] Review the revised PDF on the iPad. Rebuild after any edits to REPORT.md.
 - [ ] Record the approach and three circuit results. Check the compressed export for legibility, audio and a maximum duration of four minutes.
-- [ ] Save the video locally as `mariokart-henrique/presentation.mp4`. Include the ten CSVs in `output-experiments/`, omit `__pycache__/` and zip the folder manually.
+- [ ] Save the video locally as `mariokart-henrique/presentation.mp4`. Include the eleven CSVs in `output-experiments/`, omit `__pycache__/` and zip the folder manually.
 - [ ] Run `python -B time_optimal_controller.py` from the extracted folder and confirm 86.26 s. Check that the PDF and video open.
 - [ ] Remove test attachments on Canvas, check the group and both final assignment archives, and confirm the submission receipt by 31 January 2027 at 23:59.
 

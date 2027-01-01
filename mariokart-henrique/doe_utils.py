@@ -246,6 +246,23 @@ def sweep(trials, filename, controller=initial_controller, *, compact=False):
     return winners, valid
 
 
+def grid_sweep(settings, modes):
+    """Keep the original controller settings constant across spatial grids."""
+    start = perf_counter()
+    rows = []
+    for mode in modes:
+        trial = dict(settings, grid_mode=mode)
+        rows.append({**trial, **evaluate(partial(initial_controller, **trial))})
+    valid = save_results(rows, "experiment_11.csv", start)
+    if len(valid) != len(rows):
+        raise SystemExit("Grid comparison incomplete. Inspect experiment_11.csv.")
+    detail("Grid          C1 (s)   C2 (s)   C3 (s)   Total (s)   Clearance (cm)")
+    for row in rows:
+        detail(f"{row['grid_mode']:<10} {row['lap1']:8.2f} {row['lap2']:8.2f} "
+               f"{row['lap3']:8.2f} {row['total_s']:11.2f} {100 * row['margin_m']:16.3f}")
+    return {row["grid_mode"]: row for row in rows}
+
+
 def preview_sweep(trials):
     """Count steering saturation independently of track feasibility."""
     start = perf_counter()

@@ -21,6 +21,32 @@ Keep [REPORT.md](../REPORT.md) as the editable source and `REPORT.pdf` as the cu
 
 The original 18 review notes follow this plan unchanged. Where earlier suggestions disagree, the decisions below describe the proposed direction.
 
+### Second iPad review — reproducibility and interpretation
+
+The first v2 PDF remains recoverable at `2b10538`. The current revision
+has 24 pages. The decision tables on pages 5–6 and the time contributions
+on page 15 serve different purposes. The former explain the next question.
+The latter separate changes between winners from matched comparisons.
+
+The review exposed a reproducibility gap in the exploratory grid check.
+Experiment 3 always used the original grid. Experiment 11 now reproduces
+the uncapped 5 m centreline comparison with three grids. The matched pair
+tied at 92.24 s with 4.637 and 7.700 cm clearance. This check does not
+test adaptive spacing on the selected offset line. The older 20 ms grid
+variant remains exploratory and outside the report.
+
+The DOE passes settings to the standalone controller. Both planning passes
+now use segment lengths, with the original 0.5 m step as the default.
+Compared with `2cedc13`, all 4,316 command pairs remained identical,
+including in the function-only replacement check. A full replay in an
+isolated folder took 263 s and reproduced all eleven CSVs byte for byte.
+The 553 sweep rows include 400 valid rows plus 153 rejected rows.
+The six reference checks are counted separately.
+
+Appendix C explains student review, AI assistance, Git checkpoints and
+verification. The first two commits credit Claude Haiku 5.5. The PDF
+contains no private paths or commit identifiers.
+
 ## Why revisit a working controller?
 
 The first iteration asked whether a curvature-based speed plan could beat the constant-speed baseline. It did. Reading the report page by page raised a harder question. **Which choices actually save time, and which only survived because other settings were held fixed?**
