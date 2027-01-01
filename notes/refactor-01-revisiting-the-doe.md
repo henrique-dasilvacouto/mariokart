@@ -281,7 +281,7 @@ Keep invalid runs visible and separate from the feasible ranking.
 | Plan | Agree on scope, examples and review sequence. Only this note changes. | `docs: agree report v2 structure and experiment-led writing plan` |
 | A | Sections 1–3. Check worked calculations, physical meaning, course references, two feedback loops and planning diagrams. | `docs: explain the kart dynamics and speed planner with worked examples` |
 | B | Section 4. Trace all ten hypotheses, controls, findings and transitions to the runner and CSV evidence. | `docs: connect ten controller experiments through their design decisions` |
-| C | Sections 5–6. Check figures against the saved data, 4316 command pairs and independent centreline distances. | `docs: compare controller performance and verify the selected trajectory` |
+| C | Sections 5–6. Open Section 5 with the full three-circuit summary from `python doe.py --all` covering all ten experiments, strategy variants, total time, minimum clearance and percentage saved against the baseline. Check figures against the saved data, 4316 command pairs and independent centreline distances. | `docs: compare controller performance and verify the selected trajectory` |
 | D | Sections 7–8, appendices and references. Check the build, figure labels, page flow, hand-in instructions and final PDF. | `docs: complete report v2 with limitations and reproduction guidance` |
 
 For validation, record that the official arrays were read-only during
@@ -311,6 +311,20 @@ and why the steering and speed previews were tuned separately.
 Checked the course brief, supplied baseline, Unit 9 slides and path-speed
 notebook. Built with `sh build-report.sh` and inspected the five rendered
 pages. The trajectory overlay and independent distance check belong in C.
+
+### Milestone B — Computational DOE ready for review
+
+Section 4 occupies pages 5–11. The workflow and decision table introduce
+the ten experiments. Each command sits beside its hypothesis. The path
+comparison on page 8 and the preview comparison on page 11 show why the
+ranking of a design choice depends on what else is held fixed.
+
+Checked the 550 sweep rows in the ten existing CSVs, including repeated
+controls. Verified lap sums and minimum clearance for feasible rows.
+The six reference cases and exploratory equal-point grid comparison are
+separate. No simulator rerun was needed for this writing milestone.
+Rebuilt the PDF and checked page flow. Milestone C adds the trajectory
+comparisons and independent validation of the selected controller.
 
 ## Decision log
 

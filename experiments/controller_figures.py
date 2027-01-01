@@ -73,6 +73,25 @@ def feedback():
     save(fig, "feedback")
 
 
+def workflow():
+    """Show where infeasible trials leave the controller comparison."""
+    fig, ax = plt.subplots(figsize=(11, 2.4))
+    ax.set(xlim=(0, 11), ylim=(0, 2.4))
+    ax.axis("off")
+    for x, label in zip((1.2, 4, 6.9, 9.8), (
+        "Choose factor\ncombinations", "Simulate each\ncircuit", "All three\nlaps valid?", "Rank by\ntotal time",
+    )):
+        ax.text(x, 1.8, label, ha="center", va="center", weight="bold",
+                bbox=dict(boxstyle="round,pad=.5", fc="#dfefef", ec=TEAL))
+    for start, end in [(2.25, 2.96), (5.06, 5.94), (7.85, 8.86)]:
+        ax.annotate("", (end, 1.8), (start, 1.8), arrowprops=dict(arrowstyle="->", color=INK))
+    ax.text(8.35, 1.93, "Yes", ha="center")
+    ax.annotate("", (6.9, .52), (6.9, 1.27), arrowprops=dict(arrowstyle="->", color=ORANGE))
+    ax.text(7.05, .83, "No", color=ORANGE)
+    ax.text(6.9, .16, "Record failure and exclude from ranking", ha="center", color=ORANGE)
+    save(fig, "doe-workflow")
+
+
 def baseline(target):
     samples = []
 
@@ -167,6 +186,7 @@ def profile(track):
 if __name__ == "__main__":
     circuits()
     feedback()
+    workflow()
     circuit = mk.load_track(2)
     reference = baseline(12)
     steering(circuit, reference)

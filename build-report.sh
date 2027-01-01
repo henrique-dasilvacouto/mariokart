@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-sed "s/{{BUILD_DATE}}/$(date +%Y-%m-%d)/g" REPORT.md |
+sed -e "s/{{BUILD_DATE}}/$(date +%Y-%m-%d)/g" \
+    -e 's/^<!-- pagebreak -->$/\\newpage/' REPORT.md |
   pandoc --from=markdown+hard_line_breaks --pdf-engine=xelatex \
   -V papersize=a4 \
   -V geometry:margin=23mm \
