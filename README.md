@@ -20,7 +20,7 @@ After recording, add `mariokart-henrique/presentation.mp4` locally and zip the f
 
 ## Experiments and generated files
 
-Start with [doe.py](mariokart-henrique/doe.py) to review the seven experiments in order.
+Start with [doe.py](mariokart-henrique/doe.py) to review the eight experiments in order.
 Change the factor levels in the corresponding experiment function. Shared simulation
 checks, path geometry, ranking and CSV output live in [doe_utils.py](mariokart-henrique/doe_utils.py).
 Keep both files in the hand-in. Run the commands below from the root.
@@ -28,13 +28,14 @@ Keep both files in the hand-in. Run the commands below from the root.
 | Command | Output |
 |---|---|
 | `python mariokart-henrique/doe.py --experiment_1` | Six reference cases, no files written |
-| `python mariokart-henrique/doe.py --experiment_2` | `mariokart-henrique/doe_results.csv` for the braking sweep |
-| `python mariokart-henrique/doe.py --experiment_3` | `mariokart-henrique/doe_pilot.csv` for the 36-setting comparison |
-| `python mariokart-henrique/doe.py --experiment_4` | `mariokart-henrique/doe_steering.csv` for fixed and adaptive preview |
-| `python mariokart-henrique/doe.py --experiment_5` | `mariokart-henrique/doe_path.csv` for matched planning lines |
-| `python mariokart-henrique/doe.py --experiment_6` | `doe_plans.csv` and `doe_gains.csv` beside the script |
-| `python mariokart-henrique/doe.py --experiment_7` | `doe_boundary.csv` beside the script |
-| `python mariokart-henrique/doe.py --all` | Reference checks, all seven sweeps and a measured comparison in the terminal |
+| `python mariokart-henrique/doe.py --experiment_2` | `mariokart-henrique/experiment_2.csv` for the braking sweep |
+| `python mariokart-henrique/doe.py --experiment_3` | `mariokart-henrique/experiment_3.csv` for the 36-setting comparison |
+| `python mariokart-henrique/doe.py --experiment_4` | `mariokart-henrique/experiment_4.csv` for fixed and adaptive preview |
+| `python mariokart-henrique/doe.py --experiment_5` | `mariokart-henrique/experiment_5.csv` for matched planning lines |
+| `python mariokart-henrique/doe.py --experiment_6` | `experiment_6a.csv` and `experiment_6b.csv` beside the script |
+| `python mariokart-henrique/doe.py --experiment_7` | `experiment_7.csv` beside the script |
+| `python mariokart-henrique/doe.py --experiment_8` | `experiment_8.csv` beside the script |
+| `python mariokart-henrique/doe.py --all` | Reference checks, all eight sweeps and a measured comparison in the terminal |
 | `PYTHONPATH=mariokart-henrique python -m experiments.controller_figures` | Steering, offset and speed planning figures in `figures/` |
 | `PYTHONPATH=mariokart-henrique python -m experiments.plot_results` | `figures/results.png` |
 | `PYTHONPATH=mariokart-henrique python -m experiments.make_track_figures --combined` | Track PDFs and MATLAB geometry exports in `figures/` |

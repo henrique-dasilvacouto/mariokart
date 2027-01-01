@@ -70,7 +70,7 @@ def experiment_2_braking():
     )
 
     # Step 3 — Evaluate all eight combinations on the three circuits.
-    winners, valid = utils.sweep(trials, "doe_results.csv")
+    winners, valid = utils.sweep(trials, "experiment_2.csv")
 
     # Step 4 — Measure the time cost of the additional clearance reserve.
     reserved = next(row for row in valid if row["margin_m"] >= 0.20)
@@ -110,7 +110,7 @@ def experiment_3_preview_and_ceiling():
     )
 
     # Step 3 — Evaluate all 36 combinations on the three circuits.
-    winners, valid = utils.sweep(trials, "doe_pilot.csv")
+    winners, valid = utils.sweep(trials, "experiment_3.csv")
 
     # Step 4 — Isolate the effect of the ceiling at two preview distances.
     times = {(r["look_ahead"], r["v_top"]): r["total_s"]
@@ -147,7 +147,7 @@ def experiment_4_variable_steering():
     trials = utils.steering_trials(UNCAPPED, plans, curvature_scale=0.05)
 
     # Step 3 — Evaluate both strategies without a speed ceiling.
-    winners, valid = utils.sweep(trials, "doe_steering.csv", utils.preview_controller)
+    winners, valid = utils.sweep(trials, "experiment_4.csv", utils.preview_controller)
 
     # Step 4 — Compare the best of each strategy at the same 8 m/s² budget.
     matched = [r for r in valid if r["a_lat_max"] == 8]
@@ -182,7 +182,7 @@ def experiment_5_alternative_paths():
     trials = utils.steering_trials(UNCAPPED, plans, curvature_scale=0.05, offsets=offsets)
 
     # Step 3 — Evaluate each candidate against the original track boundaries.
-    winners, valid = utils.sweep(trials, "doe_path.csv", utils.path_controller)
+    winners, valid = utils.sweep(trials, "experiment_5.csv", utils.path_controller)
 
     # Step 4 — Match each winner to its centreline run at identical settings.
     for name, winner in winners.items():
@@ -228,7 +228,7 @@ def experiment_6_refinement():
     print("Kδ = steering gain, Kv = speed gain (1/s). Lap details are in the CSVs.")
     print("\nPart A — Path amplitude, lateral budget, speed preview and braking")
     best_plans, valid = utils.sweep(
-        plans, "doe_plans.csv", utils.path_controller, compact=True,
+        plans, "experiment_6a.csv", utils.path_controller, compact=True,
     )
 
     # Step 3 — Cross both gains beyond the initial 2.5 boundary, retaining (2, 2).
@@ -242,7 +242,7 @@ def experiment_6_refinement():
 
     print("\nPart B — Steering and speed gains")
     winners, _ = utils.sweep(
-        gains, "doe_gains.csv", utils.path_controller, compact=True,
+        gains, "experiment_6b.csv", utils.path_controller, compact=True,
     )
 
     # Step 4 — Separate the effect of planning from the effect of feedback.
@@ -283,7 +283,7 @@ def experiment_7_path_and_budget():
         ))
 
     # Step 2 — Keep invalid runs so we can see where each path fails.
-    winners, valid = utils.sweep(trials, "doe_boundary.csv", utils.path_controller)
+    winners, valid = utils.sweep(trials, "experiment_7.csv", utils.path_controller)
 
     # Step 3 — Compare each budget at the tuned gains and fixed 4 m preview.
     print("\nTuned gains (5, 4)      1.0 m offset    1.2 m offset")
@@ -304,6 +304,49 @@ def experiment_7_path_and_budget():
     return {"7. Path and budget": best}
 
 
+# ====================================================================
+# Experiment 8 — Is curvature-based speed limiting necessary?
+# Run with: > python doe.py --experiment_8
+# ====================================================================
+
+def experiment_8_corner_limits():
+    """
+    Hypothesis
+    The acceleration and braking passes alone may keep the kart on track
+    without a curvature-based speed limit.
+    """
+
+    # Step 1 — Remove only the lateral budget from the Experiment 7 winner.
+    fixed = dict(UNCAPPED, straight_m=4, bend_m=4, curvature_scale=0.05, k_delta=5)
+    trials = [dict(fixed, offset_m=1.2, a_lat_max=inf, k_vx=4)]
+
+    # Step 2 — Halve the offset and budget steps around the last valid run.
+    trials.extend(utils.combinations(
+        fixed, offset_m=[1.1, 1.2, 1.3], a_lat_max=[9.25, 9.5, 9.75], k_vx=[4, 5],
+    ))
+
+    print("Fixed 4 m preview. Kδ = steering gain, Kv = speed gain (1/s).")
+    winners, valid = utils.sweep(
+        trials, "experiment_8.csv", utils.path_controller, compact=True,
+    )
+
+    # Step 3 — Compare the unrestricted run with its matched reference.
+    control = next(r for r in valid if r["offset_m"] == 1.2
+                   and r["a_lat_max"] == 9.5 and r["k_vx"] == 4)
+    unrestricted = any(r["a_lat_max"] == inf for r in valid)
+    fastest = winners["Fixed"]["total_s"]
+    ties = [row for row in valid if row["total_s"] == fastest]
+    best = max(ties, key=lambda row: row["margin_m"])
+    utils.print_note(
+        "Finding",
+        f"Without the lateral budget the kart {'passed' if unrestricted else 'failed'} "
+        f"the three-circuit test. {len(ties)} settings matched the best time of "
+        f"{fastest:.2f} s. The largest clearance was {100 * best['margin_m']:.2f} cm "
+        f"versus {100 * control['margin_m']:.2f} cm in Experiment 7.",
+    )
+    return {"8. Corner limits": best}
+
+
 EXPERIMENTS = {
     1: ("Baseline and reference checks", experiment_1_baseline),
     2: ("Braking and clearance", experiment_2_braking),
@@ -312,6 +355,7 @@ EXPERIMENTS = {
     5: ("Alternative planning lines", experiment_5_alternative_paths),
     6: ("Planning and feedback refinement", experiment_6_refinement),
     7: ("Path amplitude and the lateral budget", experiment_7_path_and_budget),
+    8: ("Is curvature-based speed limiting necessary?", experiment_8_corner_limits),
 }
 
 

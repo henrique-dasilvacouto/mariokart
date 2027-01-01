@@ -108,7 +108,7 @@ python mariokart-henrique/time_optimal_controller.py
 
 **Why:** the two most sensitive parameters are the lateral acceleration budget (`a_lat_max`), which sets corner speed, and the braking deceleration (`a_dec`), which sets how early the kart brakes.
 
-**Run:** `python mariokart-henrique/doe.py --experiment_2`. The grid is already set to 4 × 2 = 8 runs. It takes about 10 seconds. It writes `mariokart-henrique/doe_results.csv`.
+**Run:** `python mariokart-henrique/doe.py --experiment_2`. The grid is already set to 4 × 2 = 8 runs. It takes about 10 seconds. It writes `mariokart-henrique/experiment_2.csv`.
 
 **Decision rule** (use it every time, so the choice is not arbitrary):
 1. Discard infeasible rows (laps not finished, or worst excursion over 4 m).

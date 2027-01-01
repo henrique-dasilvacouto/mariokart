@@ -313,7 +313,7 @@ def print_best(valid, strategy=None):
 def print_summary(summary, start):
     """Compare the measured three-lap totals with the baseline."""
     baseline_time = summary["1. Baseline"]["total_s"]
-    print("\nThree-circuit results (first listed setting per tie)")
+    print("\nThree-circuit results (one representative per tied time)")
     print(f"{'Experiment':<23} {'Time (s)':>9} {'Clearance (m)':>14} {'Saved vs baseline':>18}")
     for label, row in summary.items():
         elapsed = row["total_s"]

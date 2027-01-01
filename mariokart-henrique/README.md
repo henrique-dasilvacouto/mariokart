@@ -41,7 +41,7 @@ python doe.py --all
 Allow roughly four minutes. Each experiment states its hypothesis, runs
 the simulations and prints a finding calculated from the results. The
 final table compares total time and minimum clearance across all three
-circuits. Savings use the measured baseline. Experiments 2–7 replace
+circuits. Savings use the measured baseline. Experiments 2–8 replace
 their respective CSV files beside the script.
 
 | Run individually | Question |
@@ -53,6 +53,7 @@ their respective CSV files beside the script.
 | `python doe.py --experiment_5` | Do both steering strategies benefit from a different line? |
 | `python doe.py --experiment_6` | How much time comes from planning and how much from feedback tuning? |
 | `python doe.py --experiment_7` | Does the path offset change which lateral budgets are feasible? |
+| `python doe.py --experiment_8` | Can the planner dispense with its corner-speed rule? |
 
 The sweeps leave the controller defaults unchanged. To isolate one factor, compare
 rows with the other settings held constant. For example, at 8 m/s² the
@@ -82,7 +83,7 @@ the lap times, validity or winning configuration change unexpectedly.
 Run `python doe.py --experiment_2`.
 It compares four lateral acceleration
 budgets with two braking settings on all three circuits (24 laps). It prints
-the results and replaces `doe_results.csv` beside the script.
+the results and replaces `experiment_2.csv` beside the script.
 
 The fastest on-track row takes 92.56 s with 0.03 m clearance. Requiring
 an extra 0.20 m of clearance selects the 92.64 s initial design.
@@ -98,7 +99,7 @@ lateral acceleration budgets (7, 8 and 8.5 m/s²) and two speed ceilings
 (20 m/s or uncapped, recorded as `inf`). Curvature and braking still limit
 the planned speed in both cases.
 
-The command prints the fastest feasible settings and replaces `doe_pilot.csv`
+The command prints the fastest feasible settings and replaces `experiment_3.csv`
 beside the script. Each row includes the three lap times and maximum
 centreline excursions. Failed settings appear after all feasible settings.
 The fastest of 21 feasible settings took 92.20 s with 5 m preview, an
@@ -106,7 +107,7 @@ The fastest of 21 feasible settings took 92.20 s with 5 m preview, an
 
 ### Experiment 4 — Compare fixed and adaptive steering
 
-Run `python doe.py --experiment_4` to replace `doe_steering.csv` and print the
+Run `python doe.py --experiment_4` to replace `experiment_4.csv` and print the
 fastest valid settings in each group. Allow about a minute for 252 laps.
 Each group tests seven policies at each of six lateral acceleration budgets
 without a speed ceiling. The speed preview stays at 4 m.
@@ -119,7 +120,7 @@ These experimental settings apply only inside the sweep.
 
 ### Experiment 5 — Compare planning lines
 
-Run `python doe.py --experiment_5` to replace `doe_path.csv` (48 settings, 144 laps).
+Run `python doe.py --experiment_5` to replace `experiment_5.csv` (48 settings, 144 laps).
 Each of four steering and speed configurations uses the same twelve offset
 amplitudes. Compare rows with matching `straight_m`, `bend_m` and `a_lat_max`.
 Zero reproduces the centreline. Positive amplitudes shift the target towards
@@ -140,11 +141,11 @@ three circuits. Allow about two minutes for 170 evaluations (510 laps).
 The tables list each fastest setting and any ties. Kδ is the steering gain
 and Kv the speed gain in s⁻¹. The CSVs include individual laps and failures.
 
-1. **Planning** replaces `doe_plans.csv`. With both gains at 2, test three
+1. **Planning** replaces `experiment_6a.csv`. With both gains at 2, test three
    offset amplitudes, three lateral budgets, two speed previews and two
    braking magnitudes per steering strategy. This includes the two previous
    winners as controls.
-2. **Feedback** replaces `doe_gains.csv`. Keep the fastest valid plan for
+2. **Feedback** replaces `experiment_6b.csv`. Keep the fastest valid plan for
    each strategy. Cross seven steering gains with seven speed gains (s⁻¹).
    The pair (2, 2) repeats the first part's winner for each strategy.
 
@@ -165,7 +166,7 @@ controller defaults unchanged.
 
 ### Experiment 7 — Path amplitude and the lateral budget
 
-Run `python doe.py --experiment_7` to replace `doe_boundary.csv` (36 laps).
+Run `python doe.py --experiment_7` to replace `experiment_7.csv` (36 laps).
 Experiment 6 reached the highest tested lateral budget with fixed preview.
 Keep the 4 m steering and speed previews and extend the budget from 9 to
 9.5 and 10 m/s². Test both 1 and 1.2 m amplitudes at the original (2, 2)
@@ -175,6 +176,21 @@ the original gains, so it was skipped in the earlier feedback sweep.
 At 9.5 m/s² the 1 m amplitude failed on Circuit 3. Increasing it to 1.2 m
 produced a valid 87.20 s total with tuned gains. Neither amplitude passed
 at 10 m/s². These results apply to the tested settings on the three circuits.
+
+### Experiment 8 — Is curvature-based speed limiting necessary?
+
+Run `python doe.py --experiment_8` to replace `experiment_8.csv` (57 laps).
+The Experiment 7 control uses 1.2 m amplitude and gains (5, 4). Find the
+row with `a_lat_max=inf` to see what happens when the same plan loses its
+curvature-based speed limits. With no global speed ceiling either, the
+backward pass has no lower corner speeds to brake for. All three laps
+leave the track. The simulator still applies the original 4 m boundary.
+
+The remaining 18 rows include the control. They cross three amplitudes
+(1.1, 1.2, 1.3 m), three lateral budgets (9.25, 9.5, 9.75 m/s²) and two
+speed gains (4, 5 s⁻¹). Three settings tie at 87.20 s. For this comparison
+the summary displays the tied row with the most clearance, 7.78 cm.
+Clearance only breaks ties. It imposes no extra feasibility threshold.
 
 ## Verify with a fresh course simulator
 

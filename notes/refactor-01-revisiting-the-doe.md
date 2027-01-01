@@ -520,6 +520,38 @@ any unresolved edge, and replay the best feasible settings independently.
 Report the fastest observed result. A finite grid on three known circuits
 cannot establish a global optimum or generalisation to unseen tracks.
 
+### 8. Remove the lateral budget and confirm the local result
+
+Starting from `8445e10`, run `python doe.py --experiment_8`. CSV filenames
+now follow the experiment number. Experiment 1 checks references without a
+file. Experiment 6 uses `experiment_6a.csv` and `experiment_6b.csv`.
+
+**Question.** Can the simulator alone decide how fast to take a bend?
+It decides whether the lap was valid. The planner still needs a reason to
+brake before reaching the bend. Its estimate is v²|κ| ≤ A. The budget A
+is a design variable, independent of the simulator's acceleration commands.
+
+Keep Experiment 7's settings and set only A to infinity. With the global
+ceiling already removed, the speed reference becomes an acceleration ramp
+from the warm-up lap. In a separate command trace, every update requested
++4 m/s² on C1, C2 and C3 (1556, 2078 and 1683 samples). Maximum excursions
+were 10.65, 39.41 and 8.30 m. All failed. This rejects removing the rule
+without replacing its anticipatory braking function in this planner.
+
+**Local confirmation.** The planned 18-row grid includes the Experiment 7
+control. Nine settings passed. The three fastest used 9.5 m/s² and steering
+gain 5. All times are in seconds and clearance is in centimetres.
+
+| Amplitude (m) | Speed gain (1/s) | C1 | C2 | C3 | Total | Clearance |
+|---|---|---|---|---|---|---|
+| 1.2 | 4 | 26.86 | 30.10 | 30.24 | 87.20 | 3.32 |
+| 1.3 | 4 | 27.02 | 30.02 | 30.16 | 87.20 | 7.78 |
+| 1.3 | 5 | 27.00 | 30.04 | 30.16 | 87.20 | 4.44 |
+
+The 1.3 m, (5, 4) candidate trades 0.16 s on C1 for 0.08 s each on C2
+and C3. Select it for independent verification on clearance at equal time.
+The amplitude is at the grid edge. Honour the proposed stopping budget
+and retain this as a limitation. No claim of global optimality.
 
 ---
 
