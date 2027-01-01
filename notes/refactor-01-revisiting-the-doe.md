@@ -1,0 +1,366 @@
+# Refactor 01 — Revisiting the design of experiments
+
+## A note to future Henrique
+
+If you only reopen one development note from this project, start here. This is where the assignment became fun again.
+
+The kart was already finishing in 92.64 seconds. The report looked finished. Then you took it to the iPad, slowed down and came back with questions in the margins. We worked through one page at a time. Why was the top of that speed curve flat? Who decided we needed another 20 cm? Could the spacing between points change with speed? And why aim for the middle of the road in the first place?
+
+Those questions changed the experiment. Removing the ceiling and revisiting a steering setting we had discarded gave a valid 92.20 s trial. The adaptive grid you proposed also taught us something. It changed clearance, but the equal-point comparison tied on time. Both findings were worth keeping.
+
+Remember how good it felt to understand the plots well enough to disagree with the decisions behind them. That was the Convergence Manifest in practice. Make room to think, let the computer do the repetitive work, and enjoy finding out when an idea is wrong. The most useful thing to take into the next project is that habit.
+
+## Report versions and scope
+
+**Refactor 01 takes the project from v1 to v2.** The refactor number counts redesigns. The report number counts completed editions.
+
+- **v1 — [Archived report](../reference/REPORT-v1.pdf).** This is the exact PDF reviewed on the iPad, preserved from `main` at `5e3655b`. It documents the 92.64 s controller. The [runbook](assignment-runbook.md) records that first iteration.
+- **v2 — planned.** This note proposes a computational DOE, alternative steering and path choices, and a reproducible hand-in. The 92.20 s review trial is a candidate. The final v2 result depends on validation.
+
+Keep [REPORT.md](../REPORT.md) as the editable source and `REPORT.pdf` as the current hand-in. Leave archived PDFs unchanged. If a third edition is planned, save the completed v2 PDF as `reference/REPORT-v2.pdf` before starting Refactor 02. Record the source commit and verified result alongside its link.
+
+The original 18 review notes follow this plan unchanged. Where earlier suggestions disagree, the decisions below describe the proposed direction.
+
+## Why revisit a working controller?
+
+The first iteration asked whether a curvature-based speed plan could beat the constant-speed baseline. It did. Reading the report page by page raised a harder question. **Which choices actually save time, and which only survived because other settings were held fixed?**
+
+The clearest example is steering preview. At a constant 12 m/s target, shortening preview from 6 to 4 m cost 1.18 s. With planned speed, 6 m put the kart off track twice. The preferred steering setting depends on the speed law. Optimising one parameter, freezing it and moving to the next can hide those interactions.
+
+The original 20 m/s ceiling and 0.20 m reserve helped establish a conservative first solution. Neither is required by the brief. The reserve even excluded a valid 92.30 s run. Keep both choices in the history so the change in reasoning is visible.
+
+### Working principle from the Convergence Manifest
+
+The iPad review, especially the questions about the flat speed peak and the 20 cm reserve, changed the direction of the work. Use the computer for repeatable comparisons. Use engineering judgement to decide which questions matter and what the evidence supports. Keep ideas that teach something, even when the simpler controller wins. Curiosity does not create an obligation to implement every idea. The goal is a result Henrique can explain and defend without reading a script.
+
+## Evidence at the checkpoint
+
+| Configuration | Combined time | Minimum clearance | Interpretation |
+|---|---:|---:|---|
+| Supplied baseline, 12 m/s, 6 m steering | 96.58 s | 35.06 cm | Valid reference |
+| Supplied starter | 106.32 s | 73.68 cm | Short curvature window |
+| First report, 20 m/s ceiling, 4 m steering | 92.64 s | 24.46 cm | Committed solution |
+| Same settings, 5 m steering | 92.30 s | 4.63 cm | Valid under the actual rules |
+| No ceiling, 4 m steering | 92.56 s | 24.46 cm | Review trial |
+| No ceiling, 5 m steering | **92.20 s** | **4.63 cm** | Review candidate, 28.92 + 31.42 + 31.86 s |
+| No ceiling, 5 m, matched adaptive grid | 92.24 s | 7.70 cm | Tied its matched uniform control, 92.24 s |
+
+The 92.20 s candidate improves on the original baseline by 4.54%. It is a benchmark to reproduce, not a result of a broad search. A 20% gain would require 77.264 s or less. Treat that as a scale comparison, not a forecast. The review trials ran in memory. Recreate the key comparisons with the new runner before relying on them in a revised report.
+
+## 1. Problem and decision rule
+
+Minimise the sum of the three lap times. Apply the same controller, coefficients and scheduling law to every circuit. Circuit geometry and state are available, circuit identity cannot select the policy. Keep the supplied simulator, dynamics, tracks, integration and test files unchanged.
+
+- A candidate qualifies only if every lap finishes, all inputs are finite and within bounds, and the simulator reports all three laps on track. A timeout, exception or invalid lap must never win on a short elapsed time.
+- Compare unrounded excursion against the 4 m limit. Zero clearance passes. Record clearance and failure location for diagnosis. Do not optimise proximity to the edge or enforce an extra reserve.
+- Rank valid totals in simulation steps to avoid floating-point tie breaks. Report equal times as ties. Prefer a simpler controller when times tie and show clearance alongside it. If no candidate qualifies, say so.
+- Keep the fastest observed valid configuration distinct from any claim of global optimality. A failed trial below 3 m cannot establish a universal lower bound. If a winner lies on a search edge, examine that edge before drawing a conclusion.
+
+## 2. Put the variables before the equations
+
+The report should put a compact version of this inventory immediately after the objective. Distinguish imposed constraints, measured outputs and design decisions.
+
+| Quantity | Current value | Status and purpose |
+|---|---|---|
+| Steering command | ±25° | Fixed actuator bound |
+| Longitudinal command | −6 to +4 m/s² | Fixed actuator bounds |
+| Centreline offset | ≤4 m | Fixed validity condition |
+| Integration and feedback | 20 ms, 50 Hz | Fixed. Faster sensing belongs in discussion only |
+| Position, heading, body speeds, yaw rate, progress, centreline | Provided by simulator | Inputs to feedback and planning |
+| Travel time, peak offset, clearance, input extrema | Measured per lap | Outputs, never controller knobs |
+| Constant target speed | 12 m/s baseline | Comparator. Test separately from the planned speed law |
+| Reference path | Supplied centreline | Compare with a smooth offset line generated from geometry. Always score against the original track |
+| Steering preview | 6 m supplied, 4 m reported | Test shorter and longer distances and one adaptive law |
+| Speed preview | 4 m | Anticipates speed-loop response. Separate from steering |
+| Steering and speed proportional gains | 2 and 2 s⁻¹ | Inherited, tunable independently |
+| Lateral acceleration budget | 8 m/s² | Model-based corner limit, not a physical tyre constraint |
+| Planned acceleration and braking | +4 and −6 m/s² | Bounds in the profile. Test conservative braking without changing actuator limits |
+| Speed ceiling | 20 m/s | Reference case. Uncapped is a candidate |
+| Planning grid and curvature offset | 0.5 m and ±1 m | Separate numerical choices. Compare equal point counts before varying density |
+| Profile initialisation | Two passes over a duplicated lap, retain second lap | Hold fixed initially. Check wraparound and the last interval |
+| PI or PID terms | Absent | Conditional experiment only if the error histories show a reason |
+
+## 3. Equations and hypotheses
+
+Unit 9 separates path geometry from timing. The corner bound comes from $|a_y|=|\kappa|v^2$. The forward and backward passes use $\Delta(v^2)=2a\Delta s$. Neither equation enforces actual track clearance. That check belongs to the nonlinear simulation.
+
+**Is steering preview necessary?** In the present law the target is ahead of the nearest centreline point. At zero preview the direction is undefined on the line and points sideways off it. Zero is not a meaningful control case. A genuine alternative would use local tangent heading and signed cross-track error. Keep it separate from a positive-preview sweep.
+
+**Does a shorter preview help specifically in bends?** Compare a fixed distance with a smooth geometry-based policy, for example
+
+$$
+L_\delta(s)=L_{\rm bend}+\frac{L_{\rm straight}-L_{\rm bend}}{1+|\kappa(s)|/\kappa_0}.
+$$
+
+Use a positive curvature scale in inverse metres and positive distances. The scale sets the halfway point. Equal distances recover the fixed controller exactly. Include a reversed pair to challenge the assumption that shorter is always better in bends. Compare against the best fixed preview under the same speed settings. A separate speed-based option is $L_\delta=\mathrm{clip}(v_x\tau,L_{\min},L_{\max})$ with $\tau$ in seconds. Do not combine both laws in the first test.
+
+**Is the centreline a restriction?** The assignment bounds the kart’s position relative to the centreline. It does not require the kart to follow it. Preview already allows the driven trajectory to cut across bends. The untested decision is using the centreline for both aiming and calculating the speed limits. A wider arc may permit more speed but also add distance. Compare elapsed time, not radius alone.
+
+For a first test, let $p(s)$ be the supplied centreline, $n(s)$ its unit normal and $d(s)$ a smooth signed lateral offset. The candidate path is $q(s)=p(s)+d(s)n(s)$. Setting $d=0$ must reproduce the existing planner. Use one geometry-based rule for every circuit, with no hand-picked corners. Start with one amplitude controlling a smooth outside–inside–outside line around isolated bends. Blend or suppress conflicting offsets in linked bends. Limit offsets to the track and reject discontinuities, self-intersections and invalid geometry.
+
+Keep the original centreline for official progress, boundary checks and lap timing. For planning, recompute curvature and segment lengths on the candidate line. Map the simulator’s centreline progress to the corresponding candidate arc length before applying preview distances in metres. Check the lap seam. A feasible reference line does not guarantee a feasible driven trajectory.
+
+**Does feedback need more than P?** Inspect speed error, heading error and saturation along the lap. Persistent bias motivates testing an integral term. Oscillation may justify a filtered derivative. Test one loop at a time against a tuned P control. Reset state per lap, limit integral windup, handle angle wrapping and avoid derivative kick. Setting added gains to zero should reproduce P. Do not assume PID wins. Compare simple P with PI and PID only where the extra state answers a specific question.
+
+**Does the grid matter after steering changes?** Repeat the fixed versus speed-dependent grid comparison for finalists. Keep the same point count, curvature estimator, lap seam treatment and feedback. Use actual segment lengths in both passes. The first matched comparison in note 18 tied on time. No further grid complexity is justified by that result alone.
+
+## 4. Computational DOE proposal
+
+The current [doe.py](../experiments/doe.py) already enumerates a Cartesian product. Extend that script rather than creating a second framework. Each row describes a controller and its active settings. Evaluate each row on all three circuits. Time integration within a lap is sequential. Independent rows are the natural unit of parallel work if timing warrants it.
+
+### A. Reproduce and benchmark
+
+Run the supplied comparators, 92.64 s reference, 92.20 s candidate and a known invalid case. Verify that they receive the expected classifications. Record wall time per three-lap configuration. Keep fixed-target tests on a consistent timeout basis because the simulator derives its default timeout from vx_ref. Do not change the supplied simulator.
+
+### B. First crossed pilot
+
+Proposed settings for discussion, not physical limits. Cross steering preview {1.5, 3, 4, 5, 6, 8} m with lateral budget {7, 8, 8.5} m/s² and ceiling {20 m/s, none}. That is **36 configurations and 108 laps**. Keep the original 0.5 m grid, 4 m speed preview, 6 m/s² planned braking and both gains at 2. This includes the two reference solutions and probes both sides of the earlier preview range.
+
+Inspect per-circuit results and a preview-versus-budget heatmap with invalid cells marked. Keep promising regions, near-boundary failures and some contrasting configurations. Do not freeze only the first winner. Extend the range if an edge looks promising.
+
+### C. Refine and compare steering policies
+
+Use the pilot to select finer preview and lateral-budget values. Cross those with speed preview and planned braking, then vary both P gains around 2. Include a few wider combinations to check for missed interactions. Test the adaptive steering hypothesis above on the same settings. Compare the best fixed and adaptive designs with similar search effort. Keep exploratory findings separate from matched comparisons.
+
+### D. Test the reference line separately
+
+First compare the centreline and offset line with identical steering and speed settings. Then cross the path choice with fixed and adaptive preview. Include the zero-offset control and a few nonzero amplitudes in both preview families. This tests whether changing the line adds anything beyond the corner cutting already induced by preview. Only refine the line if results warrant it.
+
+For each circuit record lap time, peak offset from the original centreline, driven distance and speed through the affected bends. Compare actual paths on the same plot with the official boundaries. A faster individual corner is evidence to inspect, not a reason to accept a slower or invalid three-lap total.
+
+### E. Decide whether to expand
+
+Review the error traces and results before deciding on PI/PID, alternate guidance or another grid study. A full grid with six values for eight independent factors has 1,679,616 configurations and 5,038,848 laps. Estimate runtime from the pilot before expanding. A matrix makes results easier to analyse but does not remove those simulations. Avoid duplicate rows for gains that are inactive in a given controller. Use a fixed seed if sampling wider regions. Stop when a further stage has no clear question or practical payoff.
+
+### F. Verify the selected controller
+
+Rerun the winning candidate from a clean process on the unchanged simulator. Reverse circuit order to check for state leakage. Reconcile command bounds, all three lap times, maximum excursions and the total with the recorded row. Test the function transplanted into the original simulator. Preserve the old reference in the results. Only then change the submitted defaults and regenerate figures. These circuits are both the tuning and evaluation set, so this is a reproducibility check, not an unseen-track test.
+
+## 5. What the examiner should be able to reproduce
+
+### One folder to submit, one copy to maintain
+
+**Decision for the refactor.** Rename `submission/` to `mariokart-henrique/` and move the existing `experiments/doe.py` into it. The DOE is a deliverable. The professor should be able to inspect the design, run it and reproduce the selection without access to the rest of the repository. This is a proposed layout. No files move in the planning commit.
+
+```text
+README.md                         future Henrique — orientation and maintenance
+notes/                            decisions, experiment history and rehearsal notes
+reference/                        course handout and untouched local backup
+mariokart-henrique/               the folder to zip manually
+    README.md                     examiner — setup, quick run and full experiment
+    environment.yaml
+    mariokart.py                  unchanged course simulator
+    tracks.py
+    test_mariokart.py
+    time_optimal_controller.py    only implementation of the chosen policy
+    doe.py                        experiment definitions, execution and ranking
+    REPORT.pdf
+    presentation.mp4              local recording, still ignored by Git
+```
+
+Keep report sources, figure scripts and build tools together outside the hand-in if they serve only authoring. If a figure or table is needed to interpret the experiment, include it in the PDF or make it reproducible with the delivered code. Avoid a packaging script, duplicate controllers and a second DOE. Update paths in both READMEs, report build, plotting tools, ignore rules and active instructions when the folder moves. Preserve historical notes as a record of the old layout.
+
+### Proposed examiner workflow
+
+After activating the supplied environment, run these from the extracted folder. The DOE commands are proposed interfaces for the next iteration.
+
+| Command | Purpose |
+|---|---|
+| `python time_optimal_controller.py` | Run the selected controller on three circuits |
+| `python doe.py` | Reproduce a short, deterministic comparison including a known rejection |
+| `python doe.py --full` | Repeat the documented search and print the fastest valid settings and ties |
+
+Show the factor levels in readable Python. Print the experiment size and measured runtime guidance. Distinguish the short comparison from the search that produced the reported winner. Verify both modes from an isolated copy with no parent-directory imports, hidden data or development notes. The controller must run without importing the search script.
+
+Proposed flow for a single figure in the report and a brief explanation in the video:
+
+```text
+Select factors and controller family
+               ↓
+Generate unique configurations
+               ↓
+Run the same policy on all three circuits
+               ↓
+Check completion, inputs and track bounds ── failed → record reason
+               ↓ valid
+Rank totals and show ties → rerun selected configuration
+```
+
+Record settings, controller family, time and excursion per circuit, input extrema, feasibility, failure reason, total and minimum clearance. Retain full precision in the data. Print a short summary with the number tested, number valid and best tested settings. Include a fast verification command and a documented optional full search. Keep generated scratch data out of the hand-in.
+
+Report order: problem and constraints → parameter inventory → Unit 9 derivation and control diagram → computational experiment design → valid results, rejected alternatives and interactions → limitations. Use neutral language and keep internal notes out of the academic report. For the four-minute video, demonstrate the winning run and one comparison that changed the design. Show the search flow rather than reading loops or running a long sweep live.
+
+## 6. Review gates and proposed commits
+
+Commit this note and `reference/REPORT-v1.pdf` together on `main` first. Then create `experiment/controller-doe` from that commit. Keep the original report and validated controller available on main until the revised work has been reviewed. Henrique controls all Git operations.
+
+| Checkpoint | Evidence to review before proceeding | Suggested commit subject |
+|---|---|---|
+| 0. Plan | Agree on the objective, pilot, path comparison and hand-in | `docs: archive report v1 and plan the computational DOE for v2` |
+| 1. Layout | Run the existing controller and sweep from the renamed folder | `refactor: consolidate the simulator, controller and DOE in mariokart-henrique` |
+| 2. Reference checks | Reproduce reference results and reject invalid runs | `test: establish lap-time and feasibility checks for controller comparisons` |
+| 3. Pilot | Inspect timings, valid regions and failures | `feat: run reproducible parameter sweeps across all three circuits` |
+| 4. Steering | Compare adaptive preview with tuned fixed preview | `feat: evaluate curvature-based steering preview against fixed distances` |
+| 5. Path | Compare zero offset with alternative lines at matched settings | `exp: compare centreline and offset paths under fixed and adaptive steering` |
+| 6. Refinement | Record gain interactions and reasons for stopping or expanding | `exp: refine feasible settings and compare feedback laws` |
+| 7. Selection | Verify independent replay and original simulator compatibility | `feat: apply the best verified controller settings` |
+| 8. Communication | Verify the extracted hand-in, timings, report, plots and video | `docs: publish report v2 with reproducible experiments and validated results` |
+
+Skip commits for work that proves unnecessary. Commit messages should describe the actual findings. Keep a short decision log here after each reviewed stage. The first decision is whether to approve this plan. No new experiments or controller changes are part of this checkpoint.
+
+---
+
+# Appendix — Original page-by-page review and exploratory evidence
+
+The following is the original suggestions file. It records how the reasoning evolved, including ideas later revised or set aside.
+
+# Report review notes
+
+## 1. Page 1 — Show both proportional feedback loops before the steering geometry
+
+Proposed Figure 1. Draw two side-by-side loops with a reference, error calculation, proportional gain, saturation, kart dynamics and measured feedback. Both commands act on the same kart.
+
+- **Steering** — Direction to the point 6 m ahead minus measured heading, wrapped to the shortest signed angle → gain 2 → steering limited to ±25°. Feed back position and heading to update the target direction and error.
+- **Speed** — Target speed minus measured longitudinal speed → gain 2 s⁻¹ → acceleration limited to −6 through +4 m/s². Feed back longitudinal speed.
+
+Keep the current steering diagram immediately afterwards as the worked example.
+
+**Discussion prompt.** At 12 m/s, the baseline still requests 12 m/s and commands zero acceleration. Changing the reference to 7 m/s gives an error of −5 m/s, a requested −10 m/s² and a saturated command of −6 m/s². The planner changes the reference while retaining proportional feedback.
+
+## 2. Page 2 — Explain why steering preview stayed at 6 m
+
+Holding the baseline steering preview fixed isolates the effect of target speed. Cross-reference the later 3–6 m steering sweep with planned speed. The earlier constant-target check at 12.5 m/s also illustrates the interaction. At 4 m preview all three laps counted (96.98 s, 0.0699 m clearance). At 6 m the total was 95.40 s but circuit 2 failed.
+
+Optional follow-up only. Compare 4, 5, 6, 7 and 8 m previews at 12 and 12.5 m/s on all circuits. Reuse existing measurements. Does any combination beat 96.58 s and retain 0.20 m clearance? Report validity separately from the extra reserve. Leave the original four trials intact.
+
+## 3. Page 2 — Separate the two figure examples
+
+Identify the 1.46 m offset as a single instant in the steering diagram on the preceding page. Move “Constant-speed trials” above the current Figure 2 and introduce the plot before displaying it. Refer to it again when interpreting the 4.00228 m peak. Update figure numbers if the feedback diagram is inserted.
+
+Suggested lead-in: “Figure 2 compares two runs through the same bend on circuit 2. The dashed line marks the 4 m limit. The table below summarises all three circuits.”
+
+## 4. Page 2 — Connect the result to Unit 9
+
+Suggested closing paragraph: “At the original 6 m steering preview, none of the higher constant targets completed three valid laps. Figure 2 shows where the smallest increase, from 12 to 12.5 m/s, exhausted the available clearance. This motivates a speed target that varies along the circuit, allowing faster travel on straights and earlier braking before tight bends.”
+
+## 5. Page 3 — Identify the supplied starter
+
+Cite [1, p. 4] for the two supplied functions and cite the supplied Python simulator for the implementation details. Distinguish the fixed-target baseline, the starter in `submission/mariokart.py` (lines 159–189) and the submitted function in `submission/time_optimal_controller.py`. The starter already varies its target. It samples 20 positions over the next 12 m at the default settings and cannot exceed 12 m/s. The reported 106.32 s is a simulation result.
+
+## 6. Page 3 — Give each distance a distinct meaning
+
+Use s for position along the centreline, L for total lap length and Δs = sᵢ₊₁ − sᵢ = 0.5 m for the grid spacing (currently h). Distinguish the 6 m baseline steering preview, 12 m starter curvature window and separate 4 m steering and speed previews in the submitted solution. A small distance scale could show that a 4 m lookup spans eight grid intervals. Explain travel time by adding segment times Δs/v.
+
+## 7. Page 3 — Show what changes in the control system
+
+Add a short comparison table beside the Unit 9 discussion. Steering reduces heading error by commanding a front-wheel angle. Speed feedback reduces speed error by commanding longitudinal acceleration or braking. Both proportional gains stay at 2 in their respective units. Steering preview changes from 6 to 4 m. The main addition is a whole-lap speed reference derived from geometry and acceleration limits. Refer back to the feedback diagram and show where the planner supplies the speed setpoint.
+
+## 8. Page 3 — Explain the lateral budget and the minimum
+
+Separate the commanded longitudinal range [−6, +4] m/s² from the chosen lateral planning budget of 8 m/s². Lateral demand depends on speed and path curvature. The budget cannot guarantee track clearance. Convert it to a speed before comparing with the 20 m/s ceiling. At radius 12.5 m the corner limit is 10 m/s. At radius 72 m it is 24 m/s, so the ceiling applies. These are local caps before the two passes, not pedal commands.
+
+## 9. Page 3 — Motivate squared speed before giving the formula
+
+Cite Unit 9 method A [2]. Define b(s) = v(s)² as a change of variable. Show that lateral demand becomes |κ|b and that db/ds = 2a for forward motion. A 0.5 m step at +4 m/s² adds 4 m²/s² to squared speed. This explains why the forward and backward passes use distance increments.
+
+## 10. Page 4 — Define rest-to-rest and the position–speed grid
+
+Unit 9's example starts at (s, v) = (0, 0) and finishes at (L, 0). Distance is given, time is minimised. A grid point represents a possible speed at a particular position. The example searches among those states. The kart starts at 0.1 m/s and only needs to cross the finish line. There is no terminal speed or acceleration requirement. Initialising the first planning pass at zero and keeping the second lap is an implementation choice, not a second physical lap or a demand to stop.
+
+## 11. Page 4 — Separate supplied constraints, inherited settings and design decisions
+
+| Quantity | Value | Basis |
+|---|---|---|
+| Steering command | ±25° | Supplied limit |
+| Longitudinal command | −6 to +4 m/s² | Supplied limits |
+| Maximum centreline offset | 4 m | Supplied validity rule |
+| Integration and feedback period | 0.020 s (50 Hz) | Fixed simulator DT |
+| Steering and speed gains | 2 and 2 s⁻¹ | Inherited from baseline, retained without a gain sweep |
+| Lateral budget | 8 m/s² | Tuned with braking and steering in Sections 6–7, not a tyre limit |
+| Planned braking magnitude | 6 m/s² | Selected over 5, equal to available magnitude |
+| Steering preview | 4 m | Tested 3–6 m |
+| Speed preview | 4 m | Separate tuning choice, no claim of optimality |
+| Curvature estimation offset | ±1 m | Three-point geometry estimate, independent of grid spacing |
+| Spatial grid spacing | 0.5 m | Design choice, sensitivity below |
+| Reference speed ceiling | 20 m/s | Original design choice, sensitivity below |
+| Extra clearance reserve | 0.20 m | Voluntary 5% of half-width, not derived from an uncertainty model. At 5 m steering preview, 0.34 s saved but only 0.046 m clearance. |
+
+## 12. Page 4 — Test whether the flat speed ceiling limits performance
+
+Follow-up during review. No defaults changed. Use the submitted function with v_top varied, ds=0.5 m, all other defaults unchanged. Simulate all three circuits. Compare the maximum cached second-lap reference with the maximum longitudinal speed sampled at each feedback call. No ceiling means v_top = float("inf"), retaining curvature and both passes. These are exploratory results, separate from the original tuning.
+
+| Ceiling (m/s) | C1 (s) | C2 (s) | C3 (s) | Total (s) |
+|---:|---:|---:|---:|---:|
+| 18 | 28.90 | 31.94 | 32.02 | 92.86 |
+| 20 | 28.86 | 31.76 | 32.02 | 92.64 |
+| 21 | 28.86 | 31.72 | 32.02 | 92.60 |
+| 22, 23, 24, 25, 30, 40, uncapped (each) | 28.86 | 31.68 | 32.02 | 92.56 |
+
+All laps valid, worst clearance 0.2446 m rounded for every setting. Without the ceiling, planned peaks on circuits 1–3 were 20.0605, 24.8043 and 19.8239 m/s. Actual peaks were 18.4248, 21.7114 and 16.7188 m/s. Circuit 2's reference peaks at s = 53.5 m. Consider overlaying capped and uncapped profiles on Figure 3. The 22 m/s setting is the smallest tested ceiling tying the best measured time, not a proven optimum. A common ceiling of 25 m/s clears all three uncapped peaks for this configuration. No circuit-specific switching.
+
+Decision pending after review. Keep 92.64 s as the documented 20 m/s baseline for now. If selecting a new ceiling, revalidate all reported comparisons, figures, controller defaults and documentation before submission. The original “fastest” claim must be scoped to the original sweeps.
+
+## 13. Page 4 — Temporal sampling, spatial resolution and sensitivity
+
+Feedback and integration occur every 20 ms. The plan is tabulated every 0.5 m and interpolated at s + 4 m. At 12 and 20 m/s, nominal travel per update is 0.24 and 0.40 m. Actual projected progress varies. Distinguish the grid, original waypoint spacing, curvature offset and preview. Include the 13 m braking example as 26 grid intervals, with the lookup eight intervals ahead.
+
+Hold v_top=20 m/s and change only ds. All runs finished on track.
+
+| Δs (m) | Total (s) | Worst clearance (m) |
+|---:|---:|---:|
+| 1 | 92.58 | 0.1281 |
+| 0.5 | 92.64 | 0.2446 |
+| 0.25 | 92.74 | 0.3399 |
+| 0.125 | 92.82 | 0.3663 |
+| 0.0625 | 92.84 | 0.3914 |
+
+The coarsest grid misses the voluntary reserve. At 0.5 m the planner is fastest among the tested spacings meeting it. Halving to 0.25 m buys about 9.5 cm for 0.10 s. Refinement changes the sampled curvature limits and resulting reference. This is sensitivity evidence, not proof of aliasing or convergence. A strict Nyquist argument needs a known signal bandwidth. The simulator step is fixed, and interpolation of the supplied geometry cannot recover unmeasured features. Ceiling and spacing were varied separately, not jointly.
+
+## 14. Pages 4–5 — Separate required clearance from measured clearance
+
+Choose a reserve r before comparing candidates. Minimise total time subject to finishing every lap, respecting inputs and achieving measured minimum clearance C ≥ r across all three circuits. Only r = 0 is required by the assignment. For a clearance-first study, maximise C subject to a stated total time budget. Do not reward proximity to the boundary for its own sake.
+
+Existing steering sweep at A = 8 m/s² and 20 m/s ceiling, using unrounded clearance for selection:
+
+| Required reserve | Fastest eligible preview in this subset | Measured clearance | Total |
+|---:|---:|---:|---:|
+| 0 m | 5 m | 0.0463 m | 92.30 s |
+| 0.20 m | 4 m | 0.2446 m | 92.64 s |
+| 0.50 m | 3 m | 0.7961 m | 92.92 s |
+
+Compare the time–clearance trade-off across settings. The 22 m/s ceiling trial gained 0.08 s without reducing the worst clearance because the gain was on circuit 2 and the limiting offset remained on circuit 3. Clearance is a geometric metric, not a complete safety assessment.
+
+## 15. Page 4 — Adaptive spatial grid (proposed experiment)
+
+Use one rule for all circuits. Start with moderate intervals and subdivide where curvature or the planned speed changes rapidly, especially before bends. Check interior samples so a short bend between similar endpoints is not missed. Keep a maximum spacing and account for the final segment across the lap boundary. In both passes use each segment’s actual length Δsᵢ = sᵢ₊₁ − sᵢ in the squared-speed update. Interpolate by distance as before.
+
+Compare uniform and adaptive grids at the same required clearance and similar point counts. Record valid lap times, measured clearance, grid points and planning cost. Compare against a fine uniform reference as a cross-check. A finer grid does not add track information or feedback updates. No adaptive-grid results yet.
+
+## 16. Page 4 — Distinguish feedback rate, sensing and integration
+
+The simulator provides state and advances dynamics every 20 ms (50 Hz). It specifies no physical sensor hardware. At 20 m/s the kart travels approximately 0.40 m per update. A 1 cm planning grid would span about 40 intervals per update. The planner can still anticipate a bend while generating the profile, but only one command is applied per step. No evidence yet that 50 Hz limits the score. Keep DT fixed. A future study outside the assignment would separate sensor rate, controller rate and integration accuracy and compare performance under the same clearance requirement.
+
+## 17. Page 4 — Simplify the design before adding anything else
+
+Preferred direction for the later revision. The 20 m/s ceiling and 0.20 m reserve were conservative starting assumptions. Neither is required by the assignment. Drop the fixed ceiling and let the curvature limits and forward/backward passes determine the speed profile. Rank runs by combined time across three valid laps with one controller. Report clearance as a measurement. Zero passes, negative fails. There is no reward for aiming at the edge.
+
+The planner uses an assumed lateral budget, so its calculated bounds alone cannot certify track compliance. Check actual excursions and commands in the supplied simulator. The uncapped 92.56 s run and the valid 92.30 s run at 5 m preview were separate trials. Their gains cannot be added. Keep the existing results as the design history until the simplified choice is verified.
+
+This supersedes the extra reserve as a selection rule. Leave adaptive grids and faster sampling as discussion ideas, not additional tasks.
+
+## 18. Page 4 — Speed-dependent spacing tested in memory
+
+Revisit of item 15. Higher feedback rates remain discussion only. Fixed simulator period 20 ms, lateral budget 8 m/s², braking 6 m/s², speed preview 4 m. All 48 laps passed. No implementation changes.
+
+Start with the existing 0.5 m plan. Estimate interval travel time as 2Δs/(vᵢ + vᵢ₊₁), including the wrap to the start. Invert cumulative time by linear interpolation at equal time intervals. This gives Δs ≈ vΔt, or density ≈ 1/(vΔt). Recompute curvature at the new positions and repeat both passes with actual segment lengths, including the lap seam. Use the same feedback and speed interpolation. Speeds are planned, not measured.
+
+The original grid steps by 0.5 m and assumes that length across the seam. The uniform control divides the lap exactly into N equal segments. Matched adaptive uses the same N (578, 672, 653) and redistributes them. The 20 ms variant uses round(planned time / 0.020) segments. This changes point count as well as spacing.
+
+| Grid | Cap 20, steering 4 m | Cap 20, steering 5 m | Uncapped, steering 4 m | Uncapped, steering 5 m |
+|---|---:|---:|---:|---:|
+| Original | 92.64 | 92.30 | 92.56 | 92.20 |
+| Uniform control | 92.68 | 92.32 | 92.60 | 92.24 |
+| Matched adaptive | 92.70 | 92.36 | 92.60 | 92.24 |
+| Adaptive 20 ms | 92.80 | 92.42 | 92.70 | 92.34 |
+
+Totals in seconds. Uncapped at 5 m, the matched comparison tied on time and improved minimum clearance from 4.64 to 7.70 cm. Circuit 1 lost 0.02 s, circuit 2 gained 0.02 s, circuit 3 unchanged. No speed gain from redistribution here. Keep the simpler original grid for now. A direct uncapped run at 5 m steering on the existing grid gave 28.92 + 31.42 + 31.86 = 92.20 s with 4.63 cm remaining. Treat it as a candidate, pending the rest of the report review. The gain over 92.64 s came from changing ceiling and preview, not adaptive spacing.
