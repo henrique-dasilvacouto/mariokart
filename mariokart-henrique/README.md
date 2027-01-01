@@ -42,7 +42,15 @@ Allow roughly six minutes. The full replay prints progress and findings.
 Run an individual experiment for its hypothesis and detailed results. The
 final table compares total time and minimum clearance across all three
 circuits. Savings use the measured baseline. Experiments 2–10 replace
-their respective CSV files beside the script.
+their respective CSV files in `output-experiments/` beside this script.
+The runner creates the directory if needed. No CSV is required as input.
+
+For a quick check without rerunning the simulations, open
+`output-experiments/experiment_10.csv`. The first row contains the fastest
+valid setting. Compare it with the row where `straight_m` and `speed_look`
+both equal 4 and `a_lat_max` equals 9.5. The `margin_m` column uses metres.
+The last row shows why a run failed. To compare a fresh replay against the
+supplied results, run it in a second copy of the folder.
 
 | Run individually | Question |
 |---|---|
@@ -85,7 +93,7 @@ the lap times, validity or winning configuration change unexpectedly.
 Run `python doe.py --experiment_2`.
 It compares four lateral acceleration
 budgets with two braking settings on all three circuits (24 laps). It prints
-the results and replaces `experiment_2.csv` beside the script.
+the results and replaces `experiment_2.csv`.
 
 The fastest on-track row takes 92.56 s with 0.03 m clearance. Requiring
 an extra 0.20 m of clearance selects the 92.64 s initial design.
@@ -101,8 +109,7 @@ lateral acceleration budgets (7, 8 and 8.5 m/s²) and two speed ceilings
 (20 m/s or uncapped, recorded as `inf`). Curvature and braking still limit
 the planned speed in both cases.
 
-The command prints the fastest feasible settings and replaces `experiment_3.csv`
-beside the script. Each row includes the three lap times and maximum
+The command prints the fastest feasible settings and replaces `experiment_3.csv`. Each row includes the three lap times and maximum
 centreline excursions. Failed settings appear after all feasible settings.
 The fastest of 21 feasible settings took 92.20 s with 5 m preview, an
 8 m/s² budget and no ceiling. Running the sweep leaves the defaults unchanged.

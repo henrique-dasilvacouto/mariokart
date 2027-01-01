@@ -216,14 +216,16 @@ def save_results(rows, filename, start):
     """Write all trials, including failures, and return feasible rows in time order."""
     count = len(rows)
     rows.sort(key=ranking)
-    output = Path(__file__).with_name(filename)
+    directory = Path(__file__).resolve().parent / "output-experiments"
+    directory.mkdir(exist_ok=True)
+    output = directory / filename
     with output.open("w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=rows[0].keys())
         writer.writeheader()
         writer.writerows(rows)
 
     valid = [row for row in rows if row["feasible"]]
-    print(f"{len(valid)} of {count} valid  |  {perf_counter() - start:.2f} s  |  {output.name}")
+    print(f"{len(valid)} of {count} valid  |  {perf_counter() - start:.2f} s  |  {directory.name}/{output.name}")
     if not valid:
         raise SystemExit("No valid configurations. See the CSV for failure details.")
     return valid

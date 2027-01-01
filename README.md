@@ -25,16 +25,22 @@ Change the factor levels in the corresponding experiment function. Shared simula
 checks, path geometry, ranking and CSV output live in [doe_utils.py](mariokart-henrique/doe_utils.py).
 Keep both files in the hand-in. Run the commands below from the root.
 
+The DOE creates `mariokart-henrique/output-experiments/` automatically.
+Run `python -B mariokart-henrique/doe.py --all` before packaging to refresh
+all ten CSVs. Include this local folder in the manual ZIP. Git ignores it,
+so a fresh clone needs the replay to populate it. Exclude `__pycache__/`.
+The `-B` option prevents new bytecode files during the run.
+
 | Command | Output |
 |---|---|
 | `python mariokart-henrique/doe.py --experiment_1` | Six reference cases, no files written |
-| `python mariokart-henrique/doe.py --experiment_2` | `mariokart-henrique/experiment_2.csv` for the braking sweep |
-| `python mariokart-henrique/doe.py --experiment_3` | `mariokart-henrique/experiment_3.csv` for the 36-setting comparison |
-| `python mariokart-henrique/doe.py --experiment_4` | `mariokart-henrique/experiment_4.csv` for fixed and adaptive preview |
-| `python mariokart-henrique/doe.py --experiment_5` | `mariokart-henrique/experiment_5.csv` for matched planning lines |
-| `python mariokart-henrique/doe.py --experiment_6` | `experiment_6a.csv` and `experiment_6b.csv` beside the script |
-| `python mariokart-henrique/doe.py --experiment_7` | `experiment_7.csv` beside the script |
-| `python mariokart-henrique/doe.py --experiment_8` | `experiment_8.csv` beside the script |
+| `python mariokart-henrique/doe.py --experiment_2` | `experiment_2.csv` for the braking sweep |
+| `python mariokart-henrique/doe.py --experiment_3` | `experiment_3.csv` for the 36-setting comparison |
+| `python mariokart-henrique/doe.py --experiment_4` | `experiment_4.csv` for fixed and adaptive preview |
+| `python mariokart-henrique/doe.py --experiment_5` | `experiment_5.csv` for matched planning lines |
+| `python mariokart-henrique/doe.py --experiment_6` | `experiment_6a.csv` and `experiment_6b.csv` |
+| `python mariokart-henrique/doe.py --experiment_7` | `experiment_7.csv` |
+| `python mariokart-henrique/doe.py --experiment_8` | `experiment_8.csv` |
 | `python mariokart-henrique/doe.py --experiment_9` | `experiment_9.csv` for the P, PI and PID speed comparison |
 | `python mariokart-henrique/doe.py --experiment_10` | `experiment_10.csv` for the final preview comparison |
 | `python mariokart-henrique/doe.py --all` | All ten experiments with concise findings and a final comparison |

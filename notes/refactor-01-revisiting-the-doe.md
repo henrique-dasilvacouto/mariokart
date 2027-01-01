@@ -652,6 +652,56 @@ and verify all three laps against the original simulator. For the video,
 prepare the full replay in advance and show the summary. The full run
 exceeds the recording time limit.
 
+### Post-search review — interpreting clearance and preserving evidence
+
+At `da91531`, Experiment 10's best clearance looked unusual alongside
+the earlier winners. Comparing all valid rows answers a different question.
+The median was 1.5022 m, 103 of 130 valid rows had at least 1 m, and the
+winner had 1.5093 m. These counts describe the sampled grid, not a probability
+of staying on track. The grid was selected after exploratory runs.
+
+| Steering / speed preview (m) | Total (s) | Minimum clearance (m) |
+|---|---:|---:|
+| 4 / 4 | 87.20 | 0.0778 |
+| 2.5 / 4 | 87.24 | 0.9897 |
+| 4 / 8 | 86.92 | 0.7908 |
+| 2.5 / 8 | 86.28 | 1.5920 |
+| 2.5 / 7.5 | 86.26 | 1.5093 |
+
+At the same 9.5 m/s² budget, both shorter steering preview and longer
+speed preview increased the margin. The 8 m speed case had more clearance
+but lost one tick. Clearance is an observed outcome. It cannot be converted
+directly into time. At 2.5 / 8 increasing the budget to 10 still left
+1.422 m but slowed the kart to 86.36 s. Keep the current selection rule.
+
+**Further work in priority order**
+
+1. Recheck the speed gain and lateral budget together on the final path.
+   Experiment 9 used 4 / 4 previews. A small matched grid at 2.5 / 7.5
+   could reveal whether the feedback ranking changed. Include the current
+   gains as a control and record saturation as well as elapsed time.
+2. Locate steering saturation on C3. Test a reduced steering gain or a
+   steering-rate penalty at matched previews. Plot steering versus distance
+   and report the time cost of reducing rapid changes. A rate penalty would
+   change the objective and belongs in a sensitivity study.
+3. Test the final spatial grid at 0.25, 0.5 and 1 m and inspect the lap
+   seam. Repeat the adaptive-grid comparison at equal point counts only
+   if timing or clearance is sensitive to spacing.
+4. Vary the two smoothing widths and offset amplitude together. Recompute
+   path distance and curvature, reject invalid lines, and compare the
+   driven trajectory with the planned line. A more ambitious alternative
+   is joint path and speed optimisation under the original constraints.
+5. For robustness, freeze the selected policy before testing unseen
+   layouts or small initial-state perturbations in a separate study.
+   Keep the supplied three-circuit score separate. Clearance alone does
+   not establish robustness.
+
+**Hand-in decision.** Include the ten generated CSVs under
+`mariokart-henrique/output-experiments/` in the manual ZIP. Their 550
+evaluation rows include repeated controls and rejected trials. They support
+matched comparisons that cannot be reconstructed from winners alone.
+Keep generated files out of Git. A fresh clone regenerates them with
+`python -B doe.py --all` from the hand-in directory. Exclude bytecode.
 
 ---
 

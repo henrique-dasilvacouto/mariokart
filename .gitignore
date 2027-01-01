@@ -45,6 +45,6 @@ dist/
 *.mp4
 
 # Local experiment outputs and manual archives
-/mariokart-henrique/*.csv
+/mariokart-henrique/output-experiments/
 /mariokart-henrique/*.png
 /*.zip
