@@ -38,7 +38,7 @@ The iPad review, especially the questions about the flat speed peak and the 20 c
 | Configuration | Combined time | Minimum clearance | Interpretation |
 |---|---:|---:|---|
 | Supplied baseline, 12 m/s, 6 m steering | 96.58 s | 35.06 cm | Valid reference |
-| Supplied starter | 106.32 s | 73.68 cm | Short curvature window |
+| Supplied starter | 106.32 s | 137.59 cm | Short curvature window |
 | First report, 20 m/s ceiling, 4 m steering | 92.64 s | 24.46 cm | Committed solution |
 | Same settings, 5 m steering | 92.30 s | 4.63 cm | Valid under the actual rules |
 | No ceiling, 4 m steering | 92.56 s | 24.46 cm | Review trial |
@@ -214,7 +214,22 @@ Starting from `2f76b11`, renamed `submission/` to [mariokart-henrique/](../mario
 
 An isolated copy reproduced 28.86, 31.76 and 32.02 s (92.64 s total). The eight-setting sweep produced seven on-track configurations, six meeting the old reserve. The fastest on-track row took 92.56 s with 0.03 m clearance. Applying the v1 reserve recovered 92.64 s. The report build produced nine pages at the new location in a temporary workspace.
 
-Next checkpoint: automate reference checks, including invalid runs, before widening the search. The `--full` interface is still planned.
+### Stage 2 — Reference and feasibility checks
+
+Starting from `086a3bb`, run `python doe.py --check` inside the hand-in folder. An isolated run took 2.71 s for 18 laps, about 0.45 s per three-lap configuration. The 36-row pilot should take roughly 16 s sequentially at this rate. No CSV is written by the check.
+
+| Case | Total (s) | Minimum clearance (m) | Expected result |
+|---|---:|---:|---|
+| Baseline | 96.58 | 0.35059 | Valid |
+| Starter | 106.32 | 1.37595 | Valid |
+| Report v1 | 92.64 | 0.24457 | Valid |
+| Uncapped, 5 m preview | 92.20 | 0.04632 | Fastest valid reference |
+| Capped, 6 m preview | 91.84 | −0.16236 | Reject C2 and C3 |
+| Baseline target 12.5 m/s | 95.40 | −0.00228 | Reject C2 before rounding |
+
+The starter's peak offset was 2.62405 m, correcting the earlier clearance and runbook entries. The original eight-row sweep still ranked 92.56 s first and rejected 92.38 s on C3. Separate in-memory checks covered exact boundary equality, excess by 1 µm, incomplete laps, exceptions and invalid commands. No controller defaults changed.
+
+Next checkpoint — run the 36-configuration pilot and review interactions before expanding the search.
 
 ---
 

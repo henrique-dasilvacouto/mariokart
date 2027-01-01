@@ -15,13 +15,21 @@ python time_optimal_controller.py
 ```
 
 | Circuit | Lap time | Maximum excursion |
-|---|---:|---:|
-| 1 | 28.86 s | 3.28 m |
-| 2 | 31.76 s | 3.41 m |
-| 3 | 32.02 s | 3.76 m |
+| ------- | -------: | ----------------: |
+| 1       |  28.86 s |            3.28 m |
+| 2       |  31.76 s |            3.41 m |
+| 3       |  32.02 s |            3.76 m |
 
 All three laps finish within the 4 m boundary. The total is **92.64 s**.
 See [REPORT.pdf](REPORT.pdf) for the method and experimental results.
+
+## Verify reference cases
+
+Run `python doe.py --check` to check six configurations without writing files.
+The four valid cases include the reported controller and an exploratory
+uncapped 5 m preview variant (92.20 s). Two deliberately invalid cases
+must fail on the expected circuits. The command exits with an error if
+the lap times, validity or winning configuration change unexpectedly.
 
 ## Reproduce the braking experiment
 
@@ -31,7 +39,9 @@ the results and replaces `doe_results.csv` beside the script.
 
 The fastest on-track row takes 92.56 s with 0.03 m clearance. The report
 uses a further 0.20 m reserve, which selects the 92.64 s configuration.
-The CSV's `feasible` column checks completion and track limits only.
+The CSV records the settings, lap times, unrounded clearance and any failure
+reason. A feasible run must finish all three laps within the track and
+command limits. The additional reserve is excluded from that check.
 
 ## Verify with a fresh course simulator
 

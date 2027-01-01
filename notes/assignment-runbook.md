@@ -46,7 +46,7 @@ I ran the planner below on all three circuits in the course conda environment. R
 | Controller | Circuit 1 | Circuit 2 | Circuit 3 | Total | Worst excursion |
 |---|---|---|---|---|---|
 | Baseline (given) | 29.44 s | 33.82 s | 33.32 s | 96.58 s | 3.65 m |
-| Stub (given) | 35.04 s | 36.06 s | 35.22 s | 106.32 s | 3.65 m |
+| Stub (given) | 35.04 s | 36.06 s | 35.22 s | 106.32 s | 2.62 m |
 | **Planner, recommended settings** | **28.86 s** | **31.76 s** | **32.02 s** | **92.64 s** | **3.76 m** |
 
 The planner beats the baseline by 4.08%. At a lateral budget of 8.5 m/s², braking at 5.0 m/s² left only 0.03 m of clearance. With 6.0 m/s² braking, only circuit 3 exceeded the boundary (4.011 m excursion).
