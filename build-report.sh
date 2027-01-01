@@ -16,4 +16,4 @@ sed "s/{{BUILD_DATE}}/$(date +%Y-%m-%d)/g" REPORT.md |
 \usepackage{titlesec}
 \titleformat*{\section}{\normalfont\Large\bfseries\color{ink}}
 \titleformat*{\subsection}{\normalfont\large\bfseries\color{ink}}
-\let\oldsection\section\renewcommand{\section}{\clearpage\oldsection}' -o submission/REPORT.pdf
+\let\oldsection\section\renewcommand{\section}{\clearpage\oldsection}' -o mariokart-henrique/REPORT.pdf

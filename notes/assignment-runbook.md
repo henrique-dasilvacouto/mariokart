@@ -26,10 +26,10 @@ All six laps finished on track. The planner saved **4.08%** overall. Circuit 3 h
 - [x] D — documented in `0f83817`.
 - [x] E — froze controller `04f1ae6` unchanged. All three laps passed. Total 92.64 s.
 - [x] E — committed in `a6573f4`. Replacing only the supplied controller in memory reproduced 28.86, 31.76 and 32.02 s, all valid. The rest of `mariokart.py` and all of `tracks.py` matched the supplied Python backup.
-- [x] All runnable files live in [submission/](../submission/README.md). Edit the controller only in [time_optimal_controller.py](../submission/time_optimal_controller.py). Run the commands below from the repository root.
-- [x] F — report committed in `c138195`. [Markdown](../REPORT.md) · [PDF](../submission/REPORT.pdf)
+- [x] All runnable files live in [mariokart-henrique/](../mariokart-henrique/README.md). Edit the controller only in [time_optimal_controller.py](../mariokart-henrique/time_optimal_controller.py). Run the commands below from the repository root.
+- [x] F — report committed in `c138195`. [Markdown](../REPORT.md) · [PDF](../mariokart-henrique/REPORT.pdf)
 - [x] G — [Timed narration and rehearsal questions](video-script.md). Suggested commit — `docs: prepare video narration and rehearsal checks`
-- [x] F — rebuilt the [PDF](../submission/REPORT.pdf) with the author and automatic local build date. After saving edits in Obsidian, run `sh build-report.sh` from the repository root.
+- [x] F — rebuilt the [PDF](../mariokart-henrique/REPORT.pdf) with the author and automatic local build date. After saving edits in Obsidian, run `sh build-report.sh` from the repository root.
 - [x] H — the controller refactor preserved all 4,635 command pairs from `c138195`. The submitted function now lives in its own file. The simulator is the unmodified course version.
 - [ ] G/H — prepare visuals, rehearse, record and verify the exported video. Zip the Mario Kart submission folder manually.
 
@@ -81,9 +81,9 @@ If `conda activate` is not recognised, use the full path `~/Applications/minicon
 ## 3. Block A: check the baseline (10 min)
 
 ```bash
-python submission/mariokart.py --track 1 --controller baseline --no-animate
-python submission/mariokart.py --track 2 --controller baseline --no-animate
-python submission/mariokart.py --track 3 --controller baseline --no-animate
+python mariokart-henrique/mariokart.py --track 1 --controller baseline --no-animate
+python mariokart-henrique/mariokart.py --track 2 --controller baseline --no-animate
+python mariokart-henrique/mariokart.py --track 3 --controller baseline --no-animate
 ```
 
 Expected: 29.44 s, 33.82 s, 33.32 s. If these do not match, stop and check your environment before going further.
@@ -99,7 +99,7 @@ Keep the [template](templates/planner_block.py) for reference only. Its module-l
 Then check:
 
 ```bash
-python submission/time_optimal_controller.py
+python mariokart-henrique/time_optimal_controller.py
 ```
 
 **Checkpoint:** 92.64 s total, all three laps valid. See the progress log above.
@@ -108,7 +108,7 @@ python submission/time_optimal_controller.py
 
 **Why:** the two most sensitive parameters are the lateral acceleration budget (`a_lat_max`), which sets corner speed, and the braking deceleration (`a_dec`), which sets how early the kart brakes.
 
-**Run:** `PYTHONPATH=submission python -m experiments.doe`. The grid is already set to 4 × 2 = 8 runs. It takes about 10 seconds. It writes `experiments/doe_results.csv`.
+**Run:** `python mariokart-henrique/doe.py`. The grid is already set to 4 × 2 = 8 runs. It takes about 10 seconds. It writes `mariokart-henrique/doe_results.csv`.
 
 **Decision rule** (use it every time, so the choice is not arbitrary):
 1. Discard infeasible rows (laps not finished, or worst excursion over 4 m).
@@ -161,7 +161,7 @@ At 7 m/s² all four previews met the reserve. Even the quickest of these (6 m) t
 
 **Decision.** Six configurations passed both checks. Keep 4 m at 8 m/s² for the lowest qualifying total. If clearance takes priority, 3 m at the same budget gives 0.80 m clearance for a 0.28 s penalty.
 
-**Reproduce.** Run this Python snippet with `PYTHONPATH=submission python` from the repo root. It prints the two settings, three lap times, total, three excursions, margin and validity without changing the Block C grid.
+**Reproduce.** Run this Python snippet with `PYTHONPATH=mariokart-henrique python` from the repo root. It prints the two settings, three lap times, total, three excursions, margin and validity without changing the Block C grid.
 
 ```python
 import mariokart as mk
@@ -204,11 +204,11 @@ for budget, preview in product((7, 8), (3, 4, 5, 6)):
 **Reproduce** in the course environment. The first command runs all three laps. The second regenerates the figure.
 
 ```bash
-python submission/time_optimal_controller.py
-PYTHONPATH=submission python -m experiments.plot_results
+python mariokart-henrique/time_optimal_controller.py
+PYTHONPATH=mariokart-henrique python -m experiments.plot_results
 ```
 
-The following diagnostic runs with `PYTHONPATH=submission python` from the repository root.
+The following diagnostic runs with `PYTHONPATH=mariokart-henrique python` from the repository root.
 
 ```python
 import numpy as np
@@ -236,7 +236,7 @@ for i in (1, 2, 3):
 
 ## 8. Block F: report (30 min)
 
-The [technical report](../REPORT.md) supersedes the draft. The [nine-page PDF](../submission/REPORT.pdf) includes the baseline steering diagram on page 1, the excursion comparison on page 2, Unit 9 on page 3, braking on page 4 and the controlled comparison on page 7. Appendix A records both sweeps. Appendix B compares the four steering and speed combinations by circuit and lists the course sources. Run instructions live in the submission README.
+The [technical report](../REPORT.md) supersedes the draft. The [nine-page PDF](../mariokart-henrique/REPORT.pdf) includes the baseline steering diagram on page 1, the excursion comparison on page 2, Unit 9 on page 3, braking on page 4 and the controlled comparison on page 7. Appendix A records both sweeps. Appendix B compares the four steering and speed combinations by circuit and lists the course sources. Run instructions live in the submission README.
 
 ### Why not raise the constant target?
 
@@ -272,11 +272,11 @@ At 12.5 m/s the CLI rounds circuit 2 to 4.00 m. The unrounded excursion invalida
 
 Start in Finder with the submission folder, then use the PDF questions as prompts. Pages 1–2 show baseline steering and excursion. Page 3 introduces Unit 9. Page 4 explains braking. Pages 5–7 cover tuning, gains and limitations. The [earlier script](video-script.md) is optional rehearsal material. Aim for 3:40.
 
-Keep the recording local at `submission/presentation.mp4`. Check the final export is at most 4:00 and that narration and plot labels remain clear after compression.
+Keep the recording local at `mariokart-henrique/presentation.mp4`. Check the final export is at most 4:00 and that narration and plot labels remain clear after compression.
 
 ## 10. Block H: final checks (15 min)
 
-- [x] Verified the Mario Kart simulator and controller from a clean extraction. The only report PDF is in `submission/`.
+- [x] Verified the Mario Kart simulator and controller from a clean extraction. The current report PDF is in `mariokart-henrique/`.
 - [ ] Add the final video and manually compress the Mario Kart submission folder.
 - [ ] Remove any test attachments from Canvas. Check the actual ZIP and group membership before submitting by 31 January 2027 at 23:59. Confirm the submission receipt.
 
@@ -289,7 +289,7 @@ Keep the recording local at `submission/presentation.mp4`. Check the final expor
 
 - Do not try racing-line optimisation (Step 6 of the old plan) unless blocks A–H are done with more than 30 minutes spare. It is the only way to beat 92.64 s, and it is not needed for a complete submission.
 - The planner is deterministic. You do not need repeat runs. A single run per setting is enough.
-- Keep the supplied simulator unchanged. Edit only `submission/time_optimal_controller.py` for controller changes.
+- Keep the supplied simulator unchanged. Edit only `mariokart-henrique/time_optimal_controller.py` for controller changes.
 - If a DOE result does not match this note, stop and compare your code with `notes/templates/planner_block.py` before continuing.
 
 ## 12. Files this plan uses
@@ -297,7 +297,7 @@ Keep the recording local at `submission/presentation.mp4`. Check the final expor
 | File | Role |
 |---|---|
 | `notes/templates/planner_block.py` | Historical planner template only |
-| `experiments/doe.py` | Design-of-experiments sweep (Blocks C, D) |
+| `mariokart-henrique/doe.py` | Design-of-experiments sweep (Blocks C, D) |
 | `experiments/plot_results.py` | Figure for the report and video (Block E) |
 | `REPORT.md` | Report (Block F) |
 | `notes/course-index.md` | Course material index |

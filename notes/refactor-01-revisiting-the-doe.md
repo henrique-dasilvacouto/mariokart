@@ -106,7 +106,7 @@ Keep the original centreline for official progress, boundary checks and lap timi
 
 ## 4. Computational DOE proposal
 
-The current [doe.py](../experiments/doe.py) already enumerates a Cartesian product. Extend that script rather than creating a second framework. Each row describes a controller and its active settings. Evaluate each row on all three circuits. Time integration within a lap is sequential. Independent rows are the natural unit of parallel work if timing warrants it.
+The current [doe.py](../mariokart-henrique/doe.py) already enumerates a Cartesian product. Extend that script rather than creating a second framework. Each row describes a controller and its active settings. Evaluate each row on all three circuits. Time integration within a lap is sequential. Independent rows are the natural unit of parallel work if timing warrants it.
 
 ### A. Reproduce and benchmark
 
@@ -206,7 +206,15 @@ Commit this note and `reference/REPORT-v1.pdf` together on `main` first. Then cr
 | 7. Selection | Verify independent replay and original simulator compatibility | `feat: apply the best verified controller settings` |
 | 8. Communication | Verify the extracted hand-in, timings, report, plots and video | `docs: publish report v2 with reproducible experiments and validated results` |
 
-Skip commits for work that proves unnecessary. Commit messages should describe the actual findings. Keep a short decision log here after each reviewed stage. The first decision is whether to approve this plan. No new experiments or controller changes are part of this checkpoint.
+## Decision log
+
+### Stage 1 — Self-contained hand-in
+
+Starting from `2f76b11`, renamed `submission/` to [mariokart-henrique/](../mariokart-henrique/README.md) and moved the original DOE there. Historical paths in the appendix refer to v1. The controller, simulator, tests, tracks, environment and current PDF are byte-identical to the checkpoint. The DOE now writes its CSV beside the script.
+
+An isolated copy reproduced 28.86, 31.76 and 32.02 s (92.64 s total). The eight-setting sweep produced seven on-track configurations, six meeting the old reserve. The fastest on-track row took 92.56 s with 0.03 m clearance. Applying the v1 reserve recovered 92.64 s. The report build produced nine pages at the new location in a temporary workspace.
+
+Next checkpoint: automate reference checks, including invalid runs, before widening the search. The `--full` interface is still planned.
 
 ---
 

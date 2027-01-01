@@ -1,4 +1,4 @@
-"""Reproduce the controller diagrams with PYTHONPATH=submission python -m experiments.controller_figures."""
+"""Reproduce the controller diagrams with PYTHONPATH=mariokart-henrique python -m experiments.controller_figures."""
 
 import matplotlib
 matplotlib.use("Agg")

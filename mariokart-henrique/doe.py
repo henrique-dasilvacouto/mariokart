@@ -1,10 +1,16 @@
-"""Design-of-experiments sweep for the planner. Run from the repo folder.
+"""Design-of-experiments sweep for the planner. Run from the extracted folder.
 
-Usage:  PYTHONPATH=submission python -m experiments.doe            (edit GRID below first)
+Usage: python doe.py
 Prints every setting sorted by total lap time, with feasibility and the
 worst excursion margin. Feasible = all three laps finished and on track.
 """
-import itertools, functools, csv, inspect, sys
+import csv
+import functools
+import inspect
+import itertools
+import sys
+from pathlib import Path
+
 import mariokart as mk
 from time_optimal_controller import time_optimal_controller
 
@@ -36,9 +42,10 @@ for vals in itertools.product(*(GRID[k] for k in keys)):
                  "lap3": round(laps[2]["lap_time"], 2), "margin_m": round(margin, 2)})
 
 rows.sort(key=lambda r: (not r["feasible"], r["total_s"]))
-with open("experiments/doe_results.csv", "w", newline="") as f:
+output = Path(__file__).with_name("doe_results.csv")
+with output.open("w", newline="", encoding="utf-8") as f:
     w = csv.DictWriter(f, fieldnames=list(rows[0]))
     w.writeheader(); w.writerows(rows)
 for r in rows:
     print(r)
-print("wrote experiments/doe_results.csv")
+print(f"wrote {output.name}")

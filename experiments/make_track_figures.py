@@ -6,7 +6,7 @@ cannot disagree.
 
 Run it from the project folder:
 
-    PYTHONPATH=submission python -m experiments.make_track_figures --combined
+    PYTHONPATH=mariokart-henrique python -m experiments.make_track_figures --combined
 
 It writes fig_tracks.pdf (the three circuits side by side) and
 fig_track1-3.pdf (the individual panels) in figures/, and

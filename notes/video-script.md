@@ -1,6 +1,6 @@
 # Mario Kart challenge · recording script
 
-Aim for 3 minutes 40 seconds including pauses. The assignment limit is 4 minutes. Use these as optional prompts and explain the report in your own words. The cues refer to the [report](../submission/REPORT.pdf) and [comparison figure](../figures/results.png). Zoom in on the relevant panel before recording.
+Aim for 3 minutes 40 seconds including pauses. The assignment limit is 4 minutes. Use these as optional prompts and explain the report in your own words. The cues refer to the [report](../mariokart-henrique/REPORT.pdf) and [comparison figure](../figures/results.png). Zoom in on the relevant panel before recording.
 
 ## 0:00–0:25 · One controller, three circuits
 
