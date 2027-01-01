@@ -33,6 +33,7 @@ def time_optimal_controller(
     v_top: float = 20.0,
     speed_look: float = 4.0,
     ds: float = 0.5,
+    k_vx: float = K_VX,
     **_ignored: object,
 ) -> tuple[float, float]:
     """Return steering (rad) and longitudinal acceleration (m/s²).
@@ -88,7 +89,7 @@ def time_optimal_controller(
 
     preview = (s_progress + speed_look) % s_dist[-1]
     target_speed = np.interp(preview, profile["grid"], profile["speeds"])
-    acceleration = np.clip(K_VX * (target_speed - speed), max_brake, max_accel)
+    acceleration = np.clip(k_vx * (target_speed - speed), max_brake, max_accel)
     return float(steering), float(acceleration)
 
 

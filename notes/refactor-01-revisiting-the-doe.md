@@ -425,6 +425,47 @@ Show a matched pair in the CSV if a change needs explanation. The final
 table compares milestones against the original baseline. The next comparison
 will be Experiment 6. Keep these numbers stable when adding it.
 
+### 6. Planning and feedback refinement
+
+Starting from `50bc223`, run `python doe.py --experiment_6`. The speed gain
+is now an optional controller argument with the supplied default of 2 s⁻¹.
+The simulator and default policy are unchanged.
+
+**Part A.** Retain fixed 4 m and adaptive 6 → 4 m steering. Cross amplitudes
+0.8, 1 and 1.2 m with budgets 8.25, 8.5 and 9 m/s², speed preview 3 or 4 m
+and braking magnitude 5 or 6 m/s². Both gains stay at 2. Of 72 trials, 41
+passed. Each winning plan kept 4 m speed preview and 6 m/s² braking.
+Fixed kept 1 m amplitude and raised the budget to 9. Adaptive used 1.2 m
+and 8.5. Both Experiment 5 controls reproduced their original times.
+
+**Part B.** The first 3 × 3 gain sweep peaked at the upper corner (2.5, 2.5)
+for both plans. Its 88.02 s fixed result justified extending the grid.
+Cross steering and speed gains at 1.5, 2, 2.5, 3, 4, 5 and 6 independently.
+The expanded sweep includes the pilot and repeats both Part A winners.
+80 of 98 passed. Total runtime for both parts was 130 s on this machine.
+
+| Preview | Control | Best plan | Best tuned | Planning gain | Feedback gain |
+|---|---:|---:|---:|---:|---:|
+| Fixed | 89.18 | 88.66 | 87.36 | 0.52 | 1.30 |
+| Adaptive | 89.32 | 89.24 | 87.78 | 0.08 | 1.46 |
+
+All times in seconds. Feedback gains are conditional on the selected plans.
+The comparison between families also changes the plan. A reverse-order
+gain sweep independently recovered both sets of ties, including adaptive
+(4, 5) and (4, 6). No exhaustive joint optimum is claimed.
+
+**Why keep both fixed results?** At steering gain 5, speed gain 4 produced
+26.86 / 30.16 / 30.34 s. Gain 5 gained one tick on C1 and lost it on C2.
+C3 limited clearance to 15.22 and 12.94 cm respectively. A separate C3,
+C2, C1 replay confirmed both. Both touched the steering limit for 28 updates
+on C1. Carry (5, 4) forward for its larger margin at equal time. The runner
+still prints every tie and imposes no extra reserve.
+
+**Next decision.** The fixed lateral budget reached the tested upper edge.
+Recheck nearby budgets with tuned gains before selection. Inspect steering
+saturation and the path at the lap seam before deciding on further complexity.
+The result is experimental until verified in the standalone controller.
+
 
 ---
 

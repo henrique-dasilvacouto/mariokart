@@ -198,12 +198,70 @@ def experiment_5_alternative_paths():
     return {f"5. Path / {name}": row for name, row in winners.items()}
 
 
+# ====================================================================
+# Experiment 6 — Planning and feedback refinement
+# Run with: > python doe.py --experiment_6
+# ====================================================================
+
+def experiment_6_refinement():
+    """
+    Hypothesis
+    Refining the speed plan around the 1 m path offset and tuning both
+    feedback gains may improve on the best runs from Experiment 5.
+    """
+
+    # Step 1 — Keep both steering policies and include their original settings.
+    previews = [(4, 4), (6, 4)]
+    plans = []
+    for straight, bend in previews:
+        fixed = dict(ds=0.5, v_top=inf, straight_m=straight, bend_m=bend,
+                     curvature_scale=0.05, k_delta=2.0, k_vx=2.0)
+        plans.extend(utils.combinations(
+            fixed,
+            offset_m=[0.8, 1.0, 1.2],
+            a_lat_max=[8.25, 8.5, 9.0],
+            speed_look=[3.0, 4.0],
+            a_dec=[5.0, 6.0],
+        ))
+
+    # Step 2 — Rank plans before changing either feedback gain.
+    print("Part A — Path amplitude, lateral budget, speed preview and braking")
+    best_plans, valid = utils.sweep(plans, "doe_plans.csv", utils.path_controller)
+
+    # Step 3 — Cross both gains beyond the initial 2.5 boundary, retaining (2, 2).
+    levels = [1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0]
+    gains = []
+    for winner in best_plans.values():
+        settings = {key: winner[key] for key in plans[0]}
+        gains.extend(utils.combinations(
+            settings, k_delta=levels, k_vx=levels,
+        ))
+
+    print("\nPart B — Steering and speed gains")
+    winners, _ = utils.sweep(gains, "doe_gains.csv", utils.path_controller)
+
+    # Step 4 — Separate the effect of planning from the effect of feedback.
+    for name, winner in winners.items():
+        plan = best_plans[name]
+        control = next(row for row in valid if row["straight_m"] == plan["straight_m"]
+                       and row["offset_m"] == 1 and row["a_lat_max"] == 8.25
+                       and row["speed_look"] == 4 and row["a_dec"] == 6)
+        utils.print_note(
+            f"Finding — {name} preview",
+            f"Planning saved {control['total_s'] - plan['total_s']:.2f} s "
+            f"from {control['total_s']:.2f} s. Tuning the gains on that plan "
+            f"saved another {plan['total_s'] - winner['total_s']:.2f} s.",
+        )
+    return {f"6. Tuning / {name}": row for name, row in winners.items()}
+
+
 EXPERIMENTS = {
     1: ("Baseline and reference checks", experiment_1_baseline),
     2: ("Braking and clearance", experiment_2_braking),
     3: ("Steering preview and speed ceiling", experiment_3_preview_and_ceiling),
     4: ("Fixed versus variable steering preview", experiment_4_variable_steering),
     5: ("Alternative planning lines", experiment_5_alternative_paths),
+    6: ("Planning and feedback refinement", experiment_6_refinement),
 }
 
 

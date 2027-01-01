@@ -38,10 +38,10 @@ for a quick verification. For the complete investigation, run
 python doe.py --all
 ```
 
-Allow roughly two minutes. Each experiment states its hypothesis, runs
+Allow roughly four minutes. Each experiment states its hypothesis, runs
 the simulations and prints a finding calculated from the results. The
 final table compares total time and minimum clearance across all three
-circuits. Savings use the measured baseline. Experiments 2–5 replace
+circuits. Savings use the measured baseline. Experiments 2–6 replace
 their respective CSV files beside the script.
 
 | Run individually | Question |
@@ -51,6 +51,7 @@ their respective CSV files beside the script.
 | `python doe.py --experiment_3` | Does removing the ceiling help at every preview distance? |
 | `python doe.py --experiment_4` | Does variable preview help at a matched speed budget? |
 | `python doe.py --experiment_5` | Do both steering strategies benefit from a different line? |
+| `python doe.py --experiment_6` | How much time comes from planning and how much from feedback tuning? |
 
 The sweeps leave the controller defaults unchanged. To isolate one factor, compare
 rows with the other settings held constant. For example, at 8 m/s² the
@@ -129,6 +130,35 @@ measures progress and clearance against the original centreline. The
 `offset_m` setting bounds the planned shift. The kart can deviate further.
 With fixed 4 m preview and an 8.25 m/s² lateral budget, a 1 m amplitude
 reduced the total from 92.42 to 89.18 s. This is an experimental result.
+
+### Experiment 6 — Planning and feedback refinement
+
+Run `python doe.py --experiment_6` from this folder. Both parts use fixed
+4 m preview and adaptive 6 m to 4 m preview. Each configuration drives all
+three circuits. Allow about two minutes for 170 evaluations (510 laps).
+
+1. **Planning** replaces `doe_plans.csv`. With both gains at 2, test three
+   offset amplitudes, three lateral budgets, two speed previews and two
+   braking magnitudes per steering strategy. This includes the two previous
+   winners as controls.
+2. **Feedback** replaces `doe_gains.csv`. Keep the fastest valid plan for
+   each strategy. Cross seven steering gains with seven speed gains (s⁻¹).
+   The pair (2, 2) repeats the first part's winner for each strategy.
+
+The second comparison measures feedback gains on the two selected plans.
+Other plans might rank differently after tuning. The reported savings are
+relative to each strategy's own Experiment 5 result.
+
+| Preview | Experiment 5 | After planning | After gain tuning |
+|---|---:|---:|---:|
+| Fixed | 89.18 s | 88.66 s | 87.36 s |
+| Adaptive | 89.32 s | 89.24 s | 87.78 s |
+
+Both strategies produced ties. The terminal prints each tied setting and
+the summary lists the first in grid order. The fastest fixed runs used
+steering gain 5 and speed gains 4 or 5 s⁻¹. Their minimum clearances were
+15.22 and 12.94 cm respectively. These experiments leave the submitted
+controller defaults unchanged.
 
 ## Verify with a fresh course simulator
 

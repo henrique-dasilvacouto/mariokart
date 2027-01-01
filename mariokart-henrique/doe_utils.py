@@ -257,9 +257,11 @@ def print_best(valid, strategy=None):
     if not valid:
         return
 
-    for row in valid:
+    for index, row in enumerate(valid):
         if row["total_s"] != valid[0]["total_s"]:
             break
+        if index:
+            print("\nTied configuration")
         print(f"  Total time          {row['total_s']:.2f} s")
         print(f"  Minimum clearance   {100 * row['margin_m']:.3f} cm")
         laps = "   ".join(f"C{i}  {row[key]:.2f} s" for i, key in enumerate(("lap1", "lap2", "lap3"), 1))
@@ -280,6 +282,8 @@ def print_best(valid, strategy=None):
               + f"Steering gain     {row['k_delta']:g}")
         if strategy == "Adaptive":
             print(f"  Curvature scale     {row['curvature_scale']:g} 1/m")
+        if "k_vx" in row:
+            print(f"  Speed gain          {row['k_vx']:g} 1/s")
         if "offset_m" in row:
             print(f"  Path amplitude      {row['offset_m']:g} m")
 
