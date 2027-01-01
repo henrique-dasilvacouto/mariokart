@@ -349,8 +349,47 @@ matched the individual runs byte for byte. Bare invocation and `--braking`
 also reproduced the same braking CSV.
 
 **Maintenance.** Register each new experiment once in `EXPERIMENTS` so
-the individual command and full replay use the same code. Add path and
-refinement only when implemented. No extra summary file or packaging step.
+the individual command and full replay use the same code. Add refinement
+when implemented. No extra summary file or packaging step.
+
+### 5. Is the centreline restricting performance?
+
+From `3219f76`, run `python doe.py --path`. Compare the four finalists below
+at identical signed amplitudes. Both families initially won at the largest
+amplitude tested (1 m), so extend the same grid through 3 m. The final sweep
+includes the original trials. It yielded 43 valid settings out of 48 in
+34.40 s (144 laps). All four zero-offset rows exactly matched Stage 4.
+An isolated `--all` replay took 111.30 s and reproduced all four CSVs byte for byte.
+
+| Steering (m) | Budget (m/s²) | Centreline (s) | 1 m amplitude (s) | Saved (s) |
+|---|---|---|---|---|
+| Fixed 5 | 8 | 92.20 | 89.56 | 2.64 |
+| Adaptive 7 → 3 | 8 | 92.12 | 89.58 | 2.54 |
+| Fixed 4 | 8.25 | 92.42 | 89.18 | 3.24 |
+| Adaptive 6 → 4 | 8.25 | 91.96 | 89.32 | 2.64 |
+
+**Geometry.** Estimate signed curvature from successive edge headings.
+At the nearly uniform course waypoints, smooth it with two periodic Gaussian
+kernels (standard deviations 4 and 12 m). Apply the left normal shift
+`A tanh((k4 − k12) / 0.02)` with curvature in inverse metres. The difference
+emphasises local bends and blends nearby turns. These scales are exploratory
+choices. The sign of the curvature handles both directions. The shape does
+not guarantee an ideal apex. Reclose the loop, reject collapsed or crossing
+segments and map official progress to cumulative distance on the new line.
+Recompute steering and speed limits there. Keep scoring on the supplied track.
+
+**Interpretation.** At 8.25 m/s² the adaptive policy won on the centreline
+by 0.46 s. Fixed preview won by 0.14 s at 1 m. The winning laps took
+27.84, 30.48 and 30.86 s with 0.37053 m minimum clearance on C3. Changing
+the path changes both targets and planned speeds, so the 3.24 s matched
+gain cannot be attributed solely to distance. Across all three circuits the
+planned line shrank from 935.15 m at amplitude 1 to 922.77 m at 3, yet
+the three-circuit fixed 4 m total rose to 96.34 s. At 6 → 4, amplitude
+0.5 failed on C3 while 1 passed. Feasibility is not monotonic.
+
+**Next checkpoint.** Refine near 1 m with both steering families and test
+speed preview and braking before selecting a controller. These results rank
+the tested combinations only. Preserve the centreline comparisons.
 
 
 ---

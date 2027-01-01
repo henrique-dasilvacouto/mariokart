@@ -48,5 +48,6 @@ dist/
 /mariokart-henrique/doe_results.csv
 /mariokart-henrique/doe_pilot.csv
 /mariokart-henrique/doe_steering.csv
+/mariokart-henrique/doe_path.csv
 /mariokart-henrique/trajectories.png
 /*.zip

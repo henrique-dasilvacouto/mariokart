@@ -25,7 +25,8 @@ Run these commands from the root. Each writes or replaces the output listed besi
 | Command | Output |
 |---|---|
 | `python mariokart-henrique/doe.py --check` | Six reference cases, no files written |
-| `python mariokart-henrique/doe.py --all` | Reference checks, all three sweeps and a measured comparison in the terminal |
+| `python mariokart-henrique/doe.py --all` | Reference checks, all four sweeps and a measured comparison in the terminal |
+| `python mariokart-henrique/doe.py --path` | `mariokart-henrique/doe_path.csv` for matched planning lines |
 | `python mariokart-henrique/doe.py --steering` | `mariokart-henrique/doe_steering.csv` for fixed and adaptive preview |
 | `python mariokart-henrique/doe.py --pilot` | `mariokart-henrique/doe_pilot.csv` for the 36-setting comparison |
 | `python mariokart-henrique/doe.py --braking` | `mariokart-henrique/doe_results.csv` for the braking sweep |

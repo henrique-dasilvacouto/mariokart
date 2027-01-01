@@ -1,4 +1,4 @@
-"""Compare braking, speed planning and steering settings across three circuits."""
+"""Compare braking, speed planning, steering and paths across three circuits."""
 
 import argparse
 import csv
@@ -8,6 +8,8 @@ from itertools import product
 from math import inf, isfinite
 from pathlib import Path
 from time import perf_counter
+
+import numpy as np
 
 import mariokart as mk
 from time_optimal_controller import time_optimal_controller
@@ -138,6 +140,86 @@ def preview_controller(state, s_progress, s_dist, waypts, *, straight_m,
                                    look_ahead=preview, **settings)
 
 
+def path_trials():
+    """Compare each offset with zero under the same four steering plans."""
+    plans = [(8, 5, 5), (8, 7, 3), (8.25, 4, 4), (8.25, 6, 4)]
+    offsets = (-0.5, -0.25, 0, 0.1, 0.25, 0.5, 1, 1.25, 1.5, 2, 2.5, 3)
+    for (budget, straight, bend), offset in product(plans, offsets):
+        yield dict(FIXED, a_dec=6, v_top=inf, a_lat_max=budget,
+                   straight_m=straight, bend_m=bend, curvature_scale=0.05,
+                   offset_m=offset)
+
+
+def check_path(points):
+    """Reject collapsed edges and intersections of non-neighbouring segments."""
+    edges = np.diff(points, axis=0)
+    lengths = np.linalg.norm(edges, axis=1)
+    if not np.all(np.isfinite(lengths) & (lengths > 1e-9)):
+        raise ValueError("invalid path segment")
+    # Only test pairs whose bounding boxes overlap on both axes.
+    low = np.minimum(points[:-1], points[1:])
+    high = np.maximum(points[:-1], points[1:])
+    overlap = low[:, 0, None] <= high[:, 0]
+    overlap &= low[:, 1, None] <= high[:, 1]
+    i, j = np.where(np.triu(overlap & overlap.T, 2))
+
+    def straddles(u, v):
+        dx, dy = edges[u]
+        sides = (points[v:v + 2] - points[u]) @ np.array([-dy, dx])
+        return sides[0] * sides[1] <= 0
+
+    for a, b in zip(i, j):
+        if a == 0 and b == len(edges) - 1:
+            continue
+        if straddles(a, b) and straddles(b, a):
+            raise ValueError("self-intersecting path")
+    return np.r_[0.0, np.cumsum(lengths)]
+
+
+def offset_path(s_dist, waypts, offset_m):
+    """Blend local and broad signed curvature around a closed lap."""
+    if offset_m == 0:
+        return s_dist, waypts
+    if abs(offset_m) > mk.TRACK_WIDTH:
+        raise ValueError("offset exceeds track width")
+    # Exclude the repeated endpoint when wrapping the nearly uniform samples.
+    points = waypts[:-1]
+    edges = np.diff(waypts, axis=0)
+    previous = np.roll(edges, 1, axis=0)
+    tangent = previous + edges
+    normal = np.column_stack((-tangent[:, 1], tangent[:, 0]))
+    normal /= np.linalg.norm(tangent, axis=1)[:, None]
+    turn = mk.angle_wrap(np.arctan2(edges[:, 1], edges[:, 0])
+                         - np.arctan2(previous[:, 1], previous[:, 0]))
+    curvature = 2 * turn / np.linalg.norm(tangent, axis=1)
+
+    def smooth(width):
+        radius = int(np.ceil(3 * width * len(points) / s_dist[-1]))
+        distance = np.arange(-radius, radius + 1) * s_dist[-1] / len(points)
+        weights = np.exp(-0.5 * (distance / width) ** 2)
+        return np.convolve(np.pad(curvature, radius, mode="wrap"),
+                           weights / weights.sum(), mode="valid")
+
+    # Positive amplitude aims inside a curvature peak and outside on its flanks.
+    shift = offset_m * np.tanh((smooth(4) - smooth(12)) / 0.02)
+    line = points + shift[:, None] * normal
+    line = np.vstack((line, line[0]))
+    return check_path(line), line
+
+
+def path_controller(state, s_progress, s_dist, waypts, *, offset_m, straight_m,
+                    bend_m, curvature_scale, **settings):
+    """Use candidate arc length for planning only. Scoring stays on the course."""
+    cache = getattr(path_controller, "_path", None)
+    if cache is None or cache[0] is not s_dist or cache[1] is not waypts or cache[2] != offset_m:
+        cache = (s_dist, waypts, offset_m, *offset_path(s_dist, waypts, offset_m))
+        path_controller._path = cache
+    distances, points = cache[3:]
+    progress = np.interp(s_progress, s_dist, distances)
+    return preview_controller(state, progress, distances, points, straight_m=straight_m,
+                              bend_m=bend_m, curvature_scale=curvature_scale, **settings)
+
+
 def combinations(grid):
     for values in product(*grid.values()):
         yield {**FIXED, **dict(zip(grid, values))}
@@ -170,7 +252,7 @@ def sweep(trials, filename, controller=time_optimal_controller):
     if not valid:
         raise SystemExit("No valid configurations. See the CSV for failure details.")
     winners = {}
-    if controller is preview_controller:
+    if controller in (preview_controller, path_controller):
         for label, fixed in (("Fixed", True), ("Adaptive", False)):
             group = [r for r in valid if (r["straight_m"] == r["bend_m"]) == fixed]
             print(f"{label}: {len(group)} valid")
@@ -230,6 +312,10 @@ EXPERIMENTS = {
     "steering": (
         "Can curvature-based preview beat a fixed distance?",
         lambda: sweep(steering_trials(), "doe_steering.csv", preview_controller),
+    ),
+    "path": (
+        "Can an offset planning line beat the centreline at matched settings?",
+        lambda: sweep(path_trials(), "doe_path.csv", path_controller),
     ),
 }
 

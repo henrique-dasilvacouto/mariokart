@@ -32,9 +32,9 @@ for a quick verification. For the complete investigation, run
 python doe.py --all
 ```
 
-Allow roughly 1–2 minutes. This repeats the checks, then runs `--braking`,
-`--pilot` and `--steering` in order. Each stage prints its question and the
-fastest feasible settings, including ties. The three CSVs described below
+Allow roughly 2 minutes. This repeats the checks, then runs `--braking`,
+`--pilot`, `--steering` and `--path` in order. Each stage prints its question and the
+fastest feasible settings, including ties. The four CSVs described below
 are replaced. The final table compares measured times and clearances with
 the baseline. Savings are relative to the original 96.58 s run.
 
@@ -100,6 +100,21 @@ preview in metres to `bend_m + (straight_m - bend_m) / (1 + k / 0.05)`.
 Equal endpoints give fixed preview. A 20 m radius gives the midpoint.
 The best fixed run took 92.20 s and the best adaptive run took 91.96 s.
 These experimental settings apply only inside the sweep.
+
+## Compare planning lines
+
+Run `python doe.py --path` to replace `doe_path.csv` (48 settings, 144 laps).
+Each of four steering and speed configurations uses the same twelve offset
+amplitudes. Compare rows with matching `straight_m`, `bend_m` and `a_lat_max`.
+Zero reproduces the centreline. Positive amplitudes shift the target towards
+the inside of a bend near a curvature peak and towards the outside on its
+approaches and exits. Negative amplitudes reverse this pattern.
+
+The planner uses the new line for steering and speed. The simulator still
+measures progress and clearance against the original centreline. The
+`offset_m` setting bounds the planned shift. The kart can deviate further.
+With fixed 4 m preview and an 8.25 m/s² lateral budget, a 1 m amplitude
+reduced the total from 92.42 to 89.18 s. This is an experimental result.
 
 ## Verify with a fresh course simulator
 
