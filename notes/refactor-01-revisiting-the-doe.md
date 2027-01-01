@@ -160,17 +160,13 @@ mariokart-henrique/               the folder to zip manually
 
 Keep report sources, figure scripts and build tools together outside the hand-in if they serve only authoring. If a figure or table is needed to interpret the experiment, include it in the PDF or make it reproducible with the delivered code. Avoid a packaging script, duplicate controllers and a second DOE. Update paths in both READMEs, report build, plotting tools, ignore rules and active instructions when the folder moves. Preserve historical notes as a record of the old layout.
 
-### Proposed examiner workflow
+### Examiner workflow
 
-After activating the supplied environment, run these from the extracted folder. The DOE commands are proposed interfaces for the next iteration.
-
-| Command | Purpose |
-|---|---|
-| `python time_optimal_controller.py` | Run the selected controller on three circuits |
-| `python doe.py` | Reproduce a short, deterministic comparison including a known rejection |
-| `python doe.py --full` | Repeat the documented search and print the fastest valid settings and ties |
-
-Show the factor levels in readable Python. Print the experiment size and measured runtime guidance. Distinguish the short comparison from the search that produced the reported winner. Verify both modes from an isolated copy with no parent-directory imports, hidden data or development notes. The controller must run without importing the search script.
+From the extracted hand-in with the environment active, use
+`python time_optimal_controller.py` for the submitted controller.
+The [examiner README](../mariokart-henrique/README.md) lists the separate
+DOE commands. Start with `python doe.py --check` and reproduce all implemented
+stages with `python doe.py --all`. See decision 4.1 for the report and video.
 
 Proposed flow for a single figure in the report and a brief explanation in the video:
 
@@ -310,6 +306,52 @@ replay of the winner in C3, C2, C1 order confirmed all three results.
 settings. Carry forward the 5 m fixed and 7 → 3 adaptive cases at 8, plus
 the 6 → 4 candidate at 8.25. Keep official timing and boundaries unchanged.
 Reserve gain and braking refinement for the later stage.
+
+### 4.1. Make the experiment the thread through the report and video
+
+Starting from `77002b5`, preserve the questions that changed the design.
+The iPad review exposed how easily an assumption such as the 20 cm reserve
+can disappear behind a final number. Give the reader a way to challenge
+each decision by running the same comparison.
+
+| Command after `python doe.py` | Question for the report | Evidence to show |
+|---|---|---|
+| `--check` | Can the results and failures be reproduced? | 96.58 s baseline and the 12.5 m/s rejection on C2 |
+| `--braking` | What did the extra reserve cost in this grid? | 92.64 s selected versus 92.56 s feasible |
+| `--pilot` | How do preview and ceiling interact? | 92.64 → 92.30 → 92.20 s at 8 m/s² |
+| `--steering` | Does adaptation help at the same budget? | 92.20 → 92.12 s at 8 m/s², then 91.96 s at 8.25 |
+| `--all` | Can the investigation be replayed independently? | Live summary of stage winners, clearance and savings from baseline |
+
+**Submission decision.** Keep the archived PDF in reference/ only. Identify
+the 92.64 s initial design by its 4 m steering preview and 20 m/s speed cap
+in both the reference checks and the summary. Explain the original 0.20 m
+selection reserve in the report alongside the braking sweep. This preserves
+the reasoning without requiring the reader to consult an earlier edition.
+
+**Report v2.** Open with the objective, physical limits and baseline feedback
+loops. Put the quick check beside the baseline. Follow with the variable
+inventory, Unit 9 equations and DOE flow diagram. For each experiment give
+the hypothesis, controlled comparison, measured outcome and question it
+raised next. Print the relevant command next to the evidence. Include
+rejections and the matched grid tie, clearly identifying any exploratory
+results outside the runner. Close with the performance progression,
+clearance, limitations, selected controller and the full replay command.
+Keep v1 archived and revise the report after controller selection.
+
+**Video.** Open the hand-in folder, run the quick check and explain one
+rejection. Start the full replay while showing the report's controller
+diagram and experiment table. Return to the live summary and explain why
+0.08 s and 0.24 s answer different questions. End on the selected solution.
+Use the report as a visual aid. The existing recording cues cover v1.
+
+**Verification.** An isolated replay completed in 80.21 s. All three CSVs
+matched the individual runs byte for byte. Bare invocation and `--braking`
+also reproduced the same braking CSV.
+
+**Maintenance.** Register each new experiment once in `EXPERIMENTS` so
+the individual command and full replay use the same code. Add path and
+refinement only when implemented. No extra summary file or packaging step.
+
 
 ---
 

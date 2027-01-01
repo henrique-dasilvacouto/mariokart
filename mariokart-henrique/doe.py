@@ -87,20 +87,23 @@ def ranking(row):
 
 def check_references():
     """Compare every lap and the exact circuits rejected by the simulator."""
-    planner = time_optimal_controller
+    # Preserve the initial plan when the selected controller defaults change.
+    planner = partial(time_optimal_controller, look_ahead=4.0, v_top=20.0,
+                      a_lat_max=8.0, a_dec=6.0, speed_look=4.0, ds=0.5, k_delta=2.0)
     cases = [
         ("Baseline", mk.baseline_controller, 12, (29.44, 33.82, 33.32), ""),
         ("Starter", mk.time_optimal_controller, 12, (35.04, 36.06, 35.22), ""),
-        ("Report v1", planner, 12, (28.86, 31.76, 32.02), ""),
-        ("Uncapped", partial(planner, v_top=inf, look_ahead=5),
+        ("4 m preview, 20 m/s cap", planner, 12, (28.86, 31.76, 32.02), ""),
+        ("5 m preview, uncapped", partial(planner, v_top=inf, look_ahead=5),
          12, (28.92, 31.42, 31.86), ""),
-        ("6 m preview", partial(planner, look_ahead=6),
+        ("6 m preview, 20 m/s cap", partial(planner, look_ahead=6),
          12, (28.84, 31.32, 31.68), "C2 off track | C3 off track"),
         ("12.5 m/s target", mk.baseline_controller, 12.5,
          (29.08, 33.38, 32.94), "C2 off track"),
     ]
     rows = {}
     start = perf_counter()
+    print(f"{'Reference':23} {'Time (s)':>9} {'Clearance (m)':>14}  Result")
     for name, controller, target, expected, failure in cases:
         row = evaluate(controller, vx_ref=target)
         times = tuple(row[f"lap{i}"] for i in (1, 2, 3))
@@ -108,11 +111,12 @@ def check_references():
                 or row["failure"] != failure or row["feasible"] != (not failure)):
             raise SystemExit(f"Reference mismatch for {name}: {row}")
         rows[name] = row
-        print(f"{name:16} {row['total_s']:.2f} s  {row['margin_m']:+.5f} m  "
+        print(f"{name:23} {row['total_s']:9.2f} {row['margin_m']:+14.5f}  "
               f"{failure or 'valid'}")
-    if min(rows, key=lambda name: ranking(rows[name])) != "Uncapped":
+    if min(rows, key=lambda name: ranking(rows[name])) != "5 m preview, uncapped":
         raise SystemExit("Incorrect ranking of reference configurations")
     print(f"Reference checks passed in {perf_counter() - start:.2f} s. No CSV written.")
+    return rows
 
 
 def steering_trials():
@@ -165,13 +169,18 @@ def sweep(trials, filename, controller=time_optimal_controller):
     print(f"{len(valid)}/{count} valid in {perf_counter() - start:.2f} s. Wrote {output.name}.")
     if not valid:
         raise SystemExit("No valid configurations. See the CSV for failure details.")
+    winners = {}
     if controller is preview_controller:
         for label, fixed in (("Fixed", True), ("Adaptive", False)):
             group = [r for r in valid if (r["straight_m"] == r["bend_m"]) == fixed]
             print(f"{label}: {len(group)} valid")
             print_best(group, trials[0])
+            if group:
+                winners[label] = group[0]
     else:
         print_best(valid, trials[0])
+        winners["Best"] = valid[0]
+    return winners
 
 
 def print_best(valid, keys):
@@ -188,18 +197,52 @@ def print_best(valid, keys):
         print("Lap times (s):", " / ".join(f"{row[key]:.2f}" for key in ('lap1', 'lap2', 'lap3')))
 
 
+def run_all():
+    """Replay the experiments in order and compare measured three-lap totals."""
+    start = perf_counter()
+    print("\n--check    Can we reproduce the reference cases?")
+    references = check_references()
+    baseline = references["Baseline"]["total_s"]
+    summary = {name: references[name] for name in ("Baseline", "4 m preview, 20 m/s cap")}
+    for name, (question, run) in EXPERIMENTS.items():
+        print(f"\n--{name}    {question}")
+        for label, winner in run().items():
+            summary[f"{name} / {label}"] = winner
+
+    print("\nThree-circuit results (first listed setting per tie)")
+    print(f"{'Stage':<23} {'Time (s)':>9} {'Clearance (m)':>14} {'Saved vs baseline':>18}")
+    for label, row in summary.items():
+        elapsed = row["total_s"]
+        saving = (baseline - elapsed) / baseline
+        print(f"{label:<23} {elapsed:9.2f} {row['margin_m']:14.5f} {saving:18.2%}")
+    print(f"Completed in {perf_counter() - start:.2f} s.")
+
+
+EXPERIMENTS = {
+    "braking": (
+        "How do braking and lateral acceleration budgets affect lap time?",
+        lambda: sweep(combinations(BRAKING), "doe_results.csv"),
+    ),
+    "pilot": (
+        "How do steering preview and the speed ceiling interact?",
+        lambda: sweep(combinations(PILOT), "doe_pilot.csv"),
+    ),
+    "steering": (
+        "Can curvature-based preview beat a fixed distance?",
+        lambda: sweep(steering_trials(), "doe_steering.csv", preview_controller),
+    ),
+}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true", help="verify the reference cases")
-    mode.add_argument("--pilot", action="store_true", help="run the 36-setting pilot")
-    mode.add_argument("--steering", action="store_true", help="compare fixed and adaptive preview")
-    args = parser.parse_args()
-    if args.check:
-        check_references()
-    elif args.steering:
-        sweep(steering_trials(), "doe_steering.csv", preview_controller)
-    elif args.pilot:
-        sweep(combinations(PILOT), "doe_pilot.csv")
-    else:
-        sweep(combinations(BRAKING), "doe_results.csv")
+    mode.add_argument("--check", action="store_const", dest="run", const=check_references,
+                      help="verify the reference cases")
+    for name, (question, run) in EXPERIMENTS.items():
+        mode.add_argument(f"--{name}", action="store_const", dest="run", const=run,
+                          help=question)
+    mode.add_argument("--all", action="store_const", dest="run", const=run_all,
+                      help="verify references and run every experiment in order")
+    parser.set_defaults(run=EXPERIMENTS["braking"][1])
+    parser.parse_args().run()

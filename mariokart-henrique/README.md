@@ -23,22 +23,53 @@ python time_optimal_controller.py
 All three laps finish within the 4 m boundary. The total is **92.64 s**.
 See [REPORT.pdf](REPORT.pdf) for the method and experimental results.
 
+## Replay the investigation
+
+From this folder with the environment active, start with `python doe.py --check`
+for a quick verification. For the complete investigation, run
+
+```bash
+python doe.py --all
+```
+
+Allow roughly 1–2 minutes. This repeats the checks, then runs `--braking`,
+`--pilot` and `--steering` in order. Each stage prints its question and the
+fastest feasible settings, including ties. The three CSVs described below
+are replaced. The final table compares measured times and clearances with
+the baseline. Savings are relative to the original 96.58 s run.
+
+The sweeps leave the controller defaults unchanged. To isolate one factor, compare
+rows with the other settings held constant. For example, at 8 m/s² the
+best fixed and adaptive previews took 92.20 and 92.12 s respectively.
+The 91.96 s adaptive run also changed the budget to 8.25 m/s².
+
 ## Verify reference cases
 
 Run `python doe.py --check` to check six configurations without writing files.
-The four valid cases include the reported controller and an exploratory
-uncapped 5 m preview variant (92.20 s). Two deliberately invalid cases
+The baseline tracks a constant 12 m/s. The starter is the supplied
+bend-aware controller. The three preview rows use the same curvature-based
+speed planner with an 8 m/s² lateral budget and 6 m/s² planned braking.
+
+| Steering preview | Speed ceiling | Purpose |
+|---|---|---|
+| 4 m | 20 m/s | Initial design selected with a 0.20 m clearance reserve (92.64 s) |
+| 5 m | None | Tests longer preview and removal of the ceiling together (92.20 s) |
+| 6 m | 20 m/s | Crosses the boundary on circuits 2 and 3 |
+
+The last case raises the baseline target to 12.5 m/s and crosses the
+boundary on circuit 2. Both deliberately invalid cases
 must fail on the expected circuits. The command exits with an error if
 the lap times, validity or winning configuration change unexpectedly.
 
 ## Reproduce the braking experiment
 
-Run `python doe.py` from this folder. It compares four lateral acceleration
+Run `python doe.py --braking` (also the default with no arguments).
+It compares four lateral acceleration
 budgets with two braking settings on all three circuits (24 laps). It prints
 the results and replaces `doe_results.csv` beside the script.
 
-The fastest on-track row takes 92.56 s with 0.03 m clearance. The report
-uses a further 0.20 m reserve, which selects the 92.64 s configuration.
+The fastest on-track row takes 92.56 s with 0.03 m clearance. Requiring
+an extra 0.20 m of clearance selects the 92.64 s initial design.
 The CSV records the settings, lap times, unrounded clearance and any failure
 reason. A feasible run must finish all three laps within the track and
 command limits. The additional reserve is excluded from that check.
