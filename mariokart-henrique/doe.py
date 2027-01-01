@@ -347,6 +347,53 @@ def experiment_8_corner_limits():
     return {"8. Corner limits": best}
 
 
+# ====================================================================
+# Experiment 9 — Speed feedback with P, PI and PID
+# Run with: > python doe.py --experiment_9
+# ====================================================================
+
+def experiment_9_speed_feedback():
+    """
+    Hypothesis
+    Integral action may reduce persistent speed error, while derivative
+    action may improve braking transitions enough to save time.
+    """
+
+    # Hold the Experiment 8 path and steering fixed to isolate the speed loop.
+    plan = dict(UNCAPPED, straight_m=4, bend_m=4, curvature_scale=0.05,
+                k_delta=5, offset_m=1.3, a_lat_max=9.5)
+
+    # Step 1 — Extend the proportional range on both sides of Experiment 6.
+    gains = [1, 2, 4, 6, 8, 12]
+    trials = [dict(law="P", kp=kp, ki=0, kd=0, filter_s=0) for kp in gains]
+
+    # Step 2 — Accumulate one proportional contribution in 1 or 3 seconds
+    # at constant error, while the actuator is free to respond.
+    for kp in gains:
+        for integral_time in (1, 3):
+            trials.append(dict(law="PI", kp=kp, ki=kp / integral_time, kd=0, filter_s=0))
+
+    # Step 3 — Add one or three samples of derivative time to each PI design.
+    pi_trials = [trial for trial in trials if trial["law"] == "PI"]
+    for pi in pi_trials:
+        for derivative_time in (0.02, 0.06):
+            trials.append(dict(pi, law="PID", kd=pi["kp"] * derivative_time,
+                               filter_s=0.08))
+
+    valid = utils.feedback_sweep(plan, trials)
+    winners = utils.print_feedback_results(valid)
+    if len(winners) == 3:
+        p, pi, pid = (winners[law] for law in ("P", "PI", "PID"))
+        utils.print_note(
+            "Finding",
+            f"Relative to the best P run, the best PI and PID times changed by "
+            f"{pi['total_s'] - p['total_s']:+.2f} s and "
+            f"{pid['total_s'] - p['total_s']:+.2f} s. The P controller reached "
+            f"an acceleration limit on {p['saturated_pct']:.1f}% of updates.",
+        )
+    return {f"9. Speed / {law}": row for law, row in winners.items()}
+
+
 EXPERIMENTS = {
     1: ("Baseline and reference checks", experiment_1_baseline),
     2: ("Braking and clearance", experiment_2_braking),
@@ -356,6 +403,7 @@ EXPERIMENTS = {
     6: ("Planning and feedback refinement", experiment_6_refinement),
     7: ("Path amplitude and the lateral budget", experiment_7_path_and_budget),
     8: ("Is curvature-based speed limiting necessary?", experiment_8_corner_limits),
+    9: ("Speed feedback with P, PI and PID", experiment_9_speed_feedback),
 }
 
 

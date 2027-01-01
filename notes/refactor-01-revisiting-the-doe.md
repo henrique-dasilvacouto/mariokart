@@ -494,15 +494,17 @@ The early ranges were engineering choices. The table explains their
 rationale retrospectively where the original selection was undocumented.
 Only simulator constraints are hard limits. Keep these distinctions in v2.
 
-| Experiment | Why these levels? | Evidence and remaining question |
-|---|---|---|
-| 1. Baseline | Raise the supplied 12 m/s setpoint by 0.5 while keeping steering unchanged. | C2 failed by 2.28 mm. Can speed vary with geometry? Smaller increments remain untested here. |
-| 2. Braking | Sample 7–8.5 m/s² around the initial lateral budget of 8. Compare braking at the 6 m/s² command limit with earlier braking at 5. | The voluntary reserve cost 0.08 s. Would the result survive changes to the fixed 4 m preview and 20 m/s cap? |
-| 3. Preview and ceiling | Span 1.5–8 m around the initial 4 m and supplied 6 m. Remove the cap as a direct comparison. | Removing the cap helped at 5 m and hurt at 1.5 m. Could preview depend on curvature? Intermediate caps remain open. |
-| 4. Variable steering | Refine the successful 3–6 m region in 0.5 m steps. Match seven variable policies, including a reversed pair. | Adaptive saved 0.08 s at budget 8. Does this survive a different planning line? Only one curvature scale was tested. |
-| 5. Path | Include zero and reversed shifts. Extend the initial 1 m edge to 3 m to check for a reversal. | Fixed preview won at 1 m. Would finer offsets and retuned gains change the ranking? The offset shape stayed fixed. |
-| 6. Refinement | Bracket 1 m by ±0.2 m. Retain the previous budget and probe up to 9. Expand gains beyond the initial upper winner of 2.5. | Fixed reached 87.36 s at the highest budget. Did selecting plans before tuning discard useful combinations? |
-| 7. Joint check | Keep the 1.2 m runner-up. Step above 9 twice by 0.5 to test whether both paths fail together. | Only 1.2 m passed at 9.5. Both failed at 10. Could a neighbouring combination do better? |
+| Experiment | Why start there? | What could that choice hide? | Evidence and next decision |
+|---|---|---|---|
+| 1. Baseline | Keep the supplied steering and raise 12 to 12.5 m/s. A single setpoint change isolates speed from guidance. | A constant target asks the same of a straight and a bend. One failed increment cannot locate the maximum feasible target. | C2 failed by 2.28 mm. Use geometry to vary speed before changing the steering law. |
+| 2. Braking | Test 7–8.5 m/s² around the nominal lateral budget of 8. Compare braking at the 6 m/s² limit with 5, which requires more distance. | The voluntary 20 cm reserve removes valid trials before ranking. Keeping preview at 4 m and the ceiling at 20 m/s confounds their effect with planning. | The reserve cost 0.08 s on this grid. Retain all physically valid runs and cross the two fixed settings. |
+| 3. Preview and ceiling | Span 1.5–8 m around the initial 4 m and supplied 6 m. Compare 20 m/s directly with no ceiling. | A single preview would conceal an interaction. Removing a ceiling changes the speeds at which the steering loop must track. | At budget 8, uncapping saved 0.10 s at 5 m but cost 0.58 s at 1.5 m. Test whether preview should vary around the lap. |
+| 4. Variable steering | Refine 3–6 m in 0.5 m steps where the pilot found viable winners. Match seven variable policies including a reversed pair. | Changing preview alters where the kart aims, but every target is still on the same centreline. Only one curvature scale was tried. | Adaptive saved 0.08 s at budget 8. Check if the advantage survives a different planning line. |
+| 5. Path | Include zero and reversed shifts. Extend the initial 1 m edge to 3 m to look for reversal. | The same offset changes both path length and curvature. A shorter line can require slower bends. The offset shape stayed fixed. | At 1 m and budget 8.25 fixed beat adaptive by 0.14 s. Revisit inherited feedback gains on the new path. |
+| 6. Refinement | Bracket 1 m by ±0.2 m. Extend the budget to 9. Expand both P gains beyond 2.5 after the first sweep peaked there. | Selecting plans at gains (2, 2) saves computation but permanently excludes plans that may improve more after tuning. | Fixed reached 87.36 s. The 1.2 m plan had lost by just 0.04 s before tuning. Bring it back at higher budgets. |
+| 7. Joint check | Cross both gain pairs and both offsets. Step above 9 twice by 0.5 to see whether both paths fail together. | Extending one variable at a time would have stopped at the first failure for 1 m. The lateral budget is still a design choice. | Only 1.2 m passed at 9.5. Both failed at 10. Ask whether braking passes can work without a corner target. |
+| 8. Corner limits | Remove the budget outright, then halve local steps to 0.1 m and 0.25 m/s². | Track validity is observed after the manoeuvre. With no future speed reduction the backward pass has no reason to brake. A tie also hides different circuit margins. | The unrestricted run requested full acceleration throughout. Three finite settings tied. Keep the 7.78 cm case and test the feedback structure separately. |
+| 9. Feedback | Gains mattered in Experiment 6. Persistent speed error and frequent saturation justify testing speed before steering. Hold the selected path fixed. | A small tracking error can coexist with a slower lap. Higher gains cannot command more than +4 m/s². Testing only one path limits generalisation. | P at 6 reduced mean absolute error from 3.316 to 3.278 m/s versus P at 4 but lost 0.04 s. Keep P at 4 for independent verification. |
 
 **Figure for v2.** Use the three valid tuned cases (1 m, 9), (1.2 m, 9)
 and (1.2 m, 9.5). The first pair isolates geometry and the second isolates
@@ -552,6 +554,53 @@ The 1.3 m, (5, 4) candidate trades 0.16 s on C1 for 0.08 s each on C2
 and C3. Select it for independent verification on clearance at equal time.
 The amplitude is at the grid edge. Honour the proposed stopping budget
 and retain this as a limitation. No claim of global optimality.
+### 9. Does more feedback improve the selected speed plan?
+
+From `4afd80d`, run `python doe.py --experiment_9`. The path search stopped
+at Experiment 8. This separate comparison changes only the longitudinal
+feedback law. Holding steering fixed makes the comparison interpretable.
+The original P loop offered a cheap, reproducible reference while the path
+was changing. Testing integral memory earlier would have mixed the effect
+of a changing target with the effect of a different feedback law.
+
+**Diagnostic before selecting ranges.** In the 1.3 m reference run the
+positive acceleration command saturated on 734/1352, 1200/1502 and
+1133/1509 updates on C1–C3. Steering hit its limit on 73, 7 and 6 updates.
+After excluding the first five seconds, mean signed speed errors were
++0.86, +2.82 and +2.75 m/s. This motivates a speed test, but a moving
+reference and saturation can produce persistent error without steady-state
+bias. Integrating such error indiscriminately could delay braking.
+
+| Parameter | Selected levels | Reason and limitation |
+|---|---|---|
+| Speed Kp (s⁻¹) | 1, 2, 4, 6, 8, 12 | Extend both ends of 1.5–6, retain 2 and 4. In the ideal unsaturated speed integrator, 1/Kp ranges from 1 s to 0.083 s, still about four updates at the fast end. This is a scale estimate, not a stability proof. |
+| Integral time Ti | 1, 3 s | At Kp = 4 these are four and twelve nominal response times. Compare faster and slower accumulation over 50 and 150 samples. Ki = Kp/Ti. Freeze integration when it would worsen saturation. |
+| Derivative time Td | 0.02, 0.06 s | One and three samples give modest damping relative to 0.25 s at Kp = 4. Kd = Kp × Td. Use negative measured speed rate to avoid reference kick. |
+| Filter time | 0.08 s fixed | Four sample periods give a first-order smoothing weight of 0.2. Holding it fixed avoids another factor. Other filter settings remain untested. |
+
+**Matched evidence.** Every family winner uses Kp = 4. PI and PID also
+share Ti = 3 s. PID uses Td = 0.02 s. These comparisons isolate each added
+term. The six P, twelve PI and twenty-four PID rows are nested, so their
+valid counts alone cannot measure robustness. All 31 rejected rows failed
+C3, and five also failed C2.
+
+| Law | Valid | Total (s) | Clearance (cm) | Mean absolute speed error (m/s) | Saturation |
+|---|---:|---:|---:|---:|---:|
+| P | 4/6 | 87.20 | 7.78 | 3.316 | 72.7% |
+| PI | 5/12 | 87.24 | 6.15 | 3.340 | 75.4% |
+| PID | 2/24 | 87.22 | 1.05 | 3.357 | 74.9% |
+
+Adding I cost two simulator ticks. D recovered one tick but reduced C3
+clearance. Frequent saturation limits how much changing the gains can change
+acceleration. This is a plausible mechanism, not proof of the cause of each
+time difference. Retain P for selection on this grid. No conclusion about
+PI/PID steering or a jointly retuned path follows.
+
+**Verification.** Experiment 1 passed. Isolated runs of Experiments 8 and 9
+reproduced their CSVs byte for byte. Additional checks exercised both signs
+of sustained saturation, zero initial derivative and a reference step at
+constant measured speed. The default controller still uses proportional
+feedback. Controller selection remains a separate checkpoint.
 
 ---
 

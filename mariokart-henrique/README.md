@@ -38,10 +38,10 @@ for a quick verification. For the complete investigation, run
 python doe.py --all
 ```
 
-Allow roughly four minutes. Each experiment states its hypothesis, runs
+Allow roughly five minutes. Each experiment states its hypothesis, runs
 the simulations and prints a finding calculated from the results. The
 final table compares total time and minimum clearance across all three
-circuits. Savings use the measured baseline. Experiments 2–8 replace
+circuits. Savings use the measured baseline. Experiments 2–9 replace
 their respective CSV files beside the script.
 
 | Run individually | Question |
@@ -54,6 +54,7 @@ their respective CSV files beside the script.
 | `python doe.py --experiment_6` | How much time comes from planning and how much from feedback tuning? |
 | `python doe.py --experiment_7` | Does the path offset change which lateral budgets are feasible? |
 | `python doe.py --experiment_8` | Can the planner dispense with its corner-speed rule? |
+| `python doe.py --experiment_9` | Does the speed loop benefit from integral or derivative action? |
 
 The sweeps leave the controller defaults unchanged. To isolate one factor, compare
 rows with the other settings held constant. For example, at 8 m/s² the
@@ -191,6 +192,30 @@ The remaining 18 rows include the control. They cross three amplitudes
 speed gains (4, 5 s⁻¹). Three settings tie at 87.20 s. For this comparison
 the summary displays the tied row with the most clearance, 7.78 cm.
 Clearance only breaks ties. It imposes no extra feasibility threshold.
+
+### Experiment 9 — Speed feedback with P, PI and PID
+
+Run `python doe.py --experiment_9` to replace `experiment_9.csv` (126 laps).
+Keep the 1.3 m amplitude, 9.5 m/s² lateral budget, fixed 4 m steering
+preview and steering gain 5 from Experiment 8. Only speed feedback changes.
+The simulator limits the commanded acceleration to −6 through +4 m/s².
+
+| Step | Settings and rationale | Valid | Best total | Clearance |
+|---|---|---:|---:|---:|
+| P | Extend the earlier range to 1, 2, 4, 6, 8 and 12 s⁻¹, retaining the reference gain 4 | 4/6 | 87.20 s | 7.78 cm |
+| PI | At each P gain, try 1 and 3 s of sustained error to build an integral term equal to P | 5/12 | 87.24 s | 6.15 cm |
+| PID | At each PI setting, try derivative times of one and three simulator steps | 2/24 | 87.22 s | 1.05 cm |
+
+The CSV records the parallel gains Kp, Ki = Kp/Ti and Kd = Kp × Td.
+Each lap starts with fresh state. Integration pauses when the error would
+drive an already saturated command further into saturation. The derivative
+uses measured speed with a 0.08 s filter to avoid reacting directly to
+reference changes. The final acceleration command is clipped in the controller.
+
+`speed_mae_mps` measures mean absolute preview-speed error and
+`saturated_pct` counts the percentage of updates at either acceleration
+limit, pooled over all three laps including launch. These diagnostics
+help interpret the result. The ranking still uses valid three-lap time.
 
 ## Verify with a fresh course simulator
 

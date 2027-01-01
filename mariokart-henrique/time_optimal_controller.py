@@ -34,6 +34,7 @@ def time_optimal_controller(
     speed_look: float = 4.0,
     ds: float = 0.5,
     k_vx: float = K_VX,
+    speed_feedback=None,
     **_ignored: object,
 ) -> tuple[float, float]:
     """Return steering (rad) and longitudinal acceleration (m/s²).
@@ -42,6 +43,7 @@ def time_optimal_controller(
     The planned profile replaces the simulator's constant vx_ref.
     Planning uses a positive braking magnitude (a_dec), while max_brake
     is the negative lower bound on the acceleration command.
+    Experiments can supply a speed feedback function in place of P control.
     """
     x, y, heading, speed = state[:4]
     target_x, target_y = interp_track(s_progress + look_ahead, s_dist, waypts)
@@ -89,7 +91,9 @@ def time_optimal_controller(
 
     preview = (s_progress + speed_look) % s_dist[-1]
     target_speed = np.interp(preview, profile["grid"], profile["speeds"])
-    acceleration = np.clip(k_vx * (target_speed - speed), max_brake, max_accel)
+    error = target_speed - speed
+    command = k_vx * error if speed_feedback is None else speed_feedback(error, speed)
+    acceleration = np.clip(command, max_brake, max_accel)
     return float(steering), float(acceleration)
 
 

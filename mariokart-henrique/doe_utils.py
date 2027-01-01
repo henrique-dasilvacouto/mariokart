@@ -28,7 +28,7 @@ def checked(controller):
     return drive
 
 
-def evaluate(controller, *, vx_ref=mk.VX_REF):
+def evaluate(controller, *, vx_ref=mk.VX_REF, feedback_factory=None):
     """Return all lap diagnostics. An incomplete run cannot earn a total."""
     laps = {}
     margins = []
@@ -40,7 +40,11 @@ def evaluate(controller, *, vx_ref=mk.VX_REF):
             timeout = None
             if vx_ref != mk.VX_REF:
                 timeout = 3 * mk.load_track(track)["length"] / mk.VX_REF
-            result = mk.simulate(track, checked(controller), vx_ref=vx_ref,
+            # New integral and derivative state for each independent lap.
+            policy = controller
+            if feedback_factory is not None:
+                policy = partial(controller, speed_feedback=feedback_factory())
+            result = mk.simulate(track, checked(policy), vx_ref=vx_ref,
                                  max_laps_time=timeout, animate=False)
             elapsed = result["lap_time"]
             excursion = result["max_excursion"]
@@ -203,6 +207,71 @@ def steering_trials(fixed, plans, *, curvature_scale, offsets=None):
                 yield dict(settings, offset_m=offset)
 
 
+def save_results(rows, filename, start):
+    """Write all trials, including failures, and return feasible rows in time order."""
+    count = len(rows)
+    rows.sort(key=ranking)
+    output = Path(__file__).with_name(filename)
+    with output.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=rows[0].keys())
+        writer.writeheader()
+        writer.writerows(rows)
+
+    valid = [row for row in rows if row["feasible"]]
+    print(f"{len(valid)} of {count} valid  |  {perf_counter() - start:.2f} s  |  {output.name}")
+    if not valid:
+        raise SystemExit("No valid configurations. See the CSV for failure details.")
+    return valid
+
+
+def speed_feedback(kp, ki, kd, filter_time, trace):
+    """Return one lap's speed law with conditional integration and filtered D."""
+    integral = 0.0
+    previous_speed = None
+    rate = 0.0
+    alpha = mk.DT / (filter_time + mk.DT)
+
+    def command(error, speed):
+        nonlocal integral, previous_speed, rate
+        # Differentiate measured speed to avoid spikes when the reference changes.
+        if previous_speed is not None:
+            rate += alpha * ((speed - previous_speed) / mk.DT - rate)
+        previous_speed = speed
+        output = kp * error + integral - kd * rate
+
+        trace.append((error, output <= mk.MAX_BRAKE or output >= mk.MAX_ACCEL))
+
+        # Suspend integration only when it would drive saturation further.
+        if not ((output >= mk.MAX_ACCEL and error > 0) or
+                (output <= mk.MAX_BRAKE and error < 0)):
+            integral += ki * error * mk.DT
+        return output
+
+    return command
+
+
+def feedback_sweep(plan, trials):
+    """Replay the same path for each speed law, retaining matched comparisons."""
+    start = perf_counter()
+    print(f"Running {len(trials)} configurations ({3 * len(trials)} laps)...", flush=True)
+    policy = partial(path_controller, **plan)
+    rows = []
+    for trial in trials:
+        trace = []
+        factory = partial(speed_feedback, trial["kp"], trial["ki"], trial["kd"],
+                          trial["filter_s"], trace)
+        result = evaluate(policy, feedback_factory=factory)
+        # Pool samples across the three laps for diagnostics only.
+        if trace:
+            errors, saturated = np.asarray(trace).T
+            result["speed_mae_mps"] = np.mean(np.abs(errors))
+            result["saturated_pct"] = 100 * np.mean(saturated)
+        else:
+            result.update(speed_mae_mps=None, saturated_pct=None)
+        rows.append({**plan, **trial, **result})
+    return save_results(rows, "experiment_9.csv", start)
+
+
 def sweep(trials, filename, controller=time_optimal_controller, *, compact=False):
     trials = list(trials)
     allowed = set(signature(time_optimal_controller).parameters)
@@ -218,17 +287,7 @@ def sweep(trials, filename, controller=time_optimal_controller, *, compact=False
         result = evaluate(partial(controller, **settings))
         rows.append({**settings, **result})
 
-    rows.sort(key=ranking)
-    output = Path(__file__).with_name(filename)
-    with output.open("w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, fieldnames=rows[0].keys())
-        writer.writeheader()
-        writer.writerows(rows)
-
-    valid = [row for row in rows if row["feasible"]]
-    print(f"{len(valid)} of {count} valid  |  {perf_counter() - start:.2f} s  |  {output.name}")
-    if not valid:
-        raise SystemExit("No valid configurations. See the CSV for failure details.")
+    valid = save_results(rows, filename, start)
     if controller is time_optimal_controller:
         print_best(valid)
         return {"Best": valid[0]}, valid
@@ -247,6 +306,24 @@ def sweep(trials, filename, controller=time_optimal_controller, *, compact=False
         if group:
             winners[label] = group[0]
     return winners, valid
+
+
+def print_feedback_results(valid):
+    """Report each family's fastest feasible runs, including ties."""
+    print("\nLaw    Valid   Time (s)   Margin (cm)      Kp      Ki      Kd")
+    winners = {}
+    for law in ("P", "PI", "PID"):
+        group = [r for r in valid if r["law"] == law]
+        if not group:
+            print(f"{law:<4}       0")
+            continue
+        winners[law] = group[0]
+        for row in group:
+            if row["total_s"] != group[0]["total_s"]:
+                break
+            print(f"{law:<4}{len(group):8}{row['total_s']:11.2f}{100 * row['margin_m']:14.3f}"
+                  f"{row['kp']:8g}{row['ki']:8.3g}{row['kd']:8.3g}")
+    return winners
 
 
 def print_comparison(group, label):
