@@ -1,11 +1,11 @@
-"""Compare braking settings or run the crossed steering and speed pilot."""
+"""Compare braking, speed planning and steering settings across three circuits."""
 
 import argparse
 import csv
 from functools import partial
 from inspect import signature
 from itertools import product
-from math import inf, isfinite, prod
+from math import inf, isfinite
 from pathlib import Path
 from time import perf_counter
 
@@ -115,18 +115,43 @@ def check_references():
     print(f"Reference checks passed in {perf_counter() - start:.2f} s. No CSV written.")
 
 
-def sweep(grid, filename):
-    unknown = (set(grid) | set(FIXED)) - signature(time_optimal_controller).parameters.keys()
-    if unknown:
-        raise SystemExit(f"Unknown settings: {sorted(unknown)}")
+def steering_trials():
+    """Match seven fixed distances to seven (straight, bend) pairs per budget."""
+    distances = (3, 3.5, 4, 4.5, 5, 5.5, 6)
+    pairs = [(d, d) for d in distances]
+    pairs.extend([(5, 3), (6, 3), (6, 4), (7, 3), (7, 4), (7, 5), (3, 6)])
+    for budget, (straight, bend) in product((7, 7.5, 8, 8.25, 8.5, 9), pairs):
+        yield dict(FIXED, a_dec=6, v_top=inf, a_lat_max=budget,
+                   straight_m=straight, bend_m=bend, curvature_scale=0.05)
 
-    count = prod(len(levels) for levels in grid.values())
+
+def preview_controller(state, s_progress, s_dist, waypts, *, straight_m,
+                       bend_m, curvature_scale, **settings):
+    """Blend preview distances using unsigned centreline curvature in 1/m."""
+    curvature = mk.curvature_at_s(s_progress, s_dist, waypts)
+    preview = bend_m + (straight_m - bend_m) / (1 + curvature / curvature_scale)
+    return time_optimal_controller(state, s_progress, s_dist, waypts,
+                                   look_ahead=preview, **settings)
+
+
+def combinations(grid):
+    for values in product(*grid.values()):
+        yield {**FIXED, **dict(zip(grid, values))}
+
+
+def sweep(trials, filename, controller=time_optimal_controller):
+    trials = list(trials)
+    allowed = set(signature(time_optimal_controller).parameters)
+    allowed.update(signature(controller).parameters)
+    count = len(trials)
     print(f"Running {count} configurations ({3 * count} laps)...", flush=True)
     start = perf_counter()
     rows = []
-    for values in product(*grid.values()):
-        settings = {**FIXED, **dict(zip(grid, values))}
-        result = evaluate(partial(time_optimal_controller, **settings))
+    for settings in trials:
+        unknown = settings.keys() - allowed
+        if unknown:
+            raise SystemExit(f"Unknown settings: {sorted(unknown)}")
+        result = evaluate(partial(controller, **settings))
         rows.append({**settings, **result})
 
     rows.sort(key=ranking)
@@ -140,11 +165,24 @@ def sweep(grid, filename):
     print(f"{len(valid)}/{count} valid in {perf_counter() - start:.2f} s. Wrote {output.name}.")
     if not valid:
         raise SystemExit("No valid configurations. See the CSV for failure details.")
+    if controller is preview_controller:
+        for label, fixed in (("Fixed", True), ("Adaptive", False)):
+            group = [r for r in valid if (r["straight_m"] == r["bend_m"]) == fixed]
+            print(f"{label}: {len(group)} valid")
+            print_best(group, trials[0])
+    else:
+        print_best(valid, trials[0])
+
+
+def print_best(valid, keys):
+    """Show all ties in a time-sorted group of feasible trials."""
+    if not valid:
+        return
     best_time = valid[0]["total_s"]
     for row in valid:
         if row["total_s"] != best_time:
             break
-        settings = ", ".join(f"{key}={row[key]}" for key in grid)
+        settings = ", ".join(f"{key}={row[key]}" for key in keys)
         print(f"Fastest valid: {best_time:.2f} s, clearance {row['margin_m']:.5f} m")
         print(settings)
         print("Lap times (s):", " / ".join(f"{row[key]:.2f}" for key in ('lap1', 'lap2', 'lap3')))
@@ -155,10 +193,13 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="verify the reference cases")
     mode.add_argument("--pilot", action="store_true", help="run the 36-setting pilot")
+    mode.add_argument("--steering", action="store_true", help="compare fixed and adaptive preview")
     args = parser.parse_args()
     if args.check:
         check_references()
+    elif args.steering:
+        sweep(steering_trials(), "doe_steering.csv", preview_controller)
     elif args.pilot:
-        sweep(PILOT, "doe_pilot.csv")
+        sweep(combinations(PILOT), "doe_pilot.csv")
     else:
-        sweep(BRAKING, "doe_results.csv")
+        sweep(combinations(BRAKING), "doe_results.csv")

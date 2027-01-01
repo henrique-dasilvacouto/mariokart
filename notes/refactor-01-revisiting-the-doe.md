@@ -272,6 +272,45 @@ the C3 boundary. Probe above 8.5 at 3 m because that edge still has
 and search budgets. Keep the 1.5 m case for trace inspection and the
 92.20 s run as the reference. Controller selection remains open.
 
+### 4. Does shorter preview in bends help?
+
+From `7a04b02`, run `python doe.py --steering` inside the hand-in folder.
+Use the curvature law above with κ₀ = 0.05 m⁻¹, putting the midpoint at
+a 20 m radius. This is a trial scale. The bend endpoint is approached as
+curvature increases. It is not a switch at the entrance to a bend.
+
+Test fixed distances 3–6 m in 0.5 m steps against (straight, bend) pairs
+(5,3), (6,3), (6,4), (7,3), (7,4), (7,5) and the reversed (3,6) in metres.
+Keep the pilot's uncapped speed settings. Each family gets 42 trials.
+The reversed pair never won. One reversed pair cannot rule out that strategy.
+
+| Budget (m/s²) | Best fixed (m) | Time (s) | Best adaptive (m) | Time (s) |
+|---|---|---|---|---|
+| 7 | 6 | 93.02 | 7 → 5 | 92.94 |
+| 7.5 | 6 | 92.26 | 7 → 5 | 92.22 |
+| 8 | 5 | 92.20 | 7 → 3 | 92.12 |
+| 8.25 | 4 | 92.42 | 6 → 4 | 91.96 |
+| 8.5 | 3.5 | 92.56 | 5 → 3 | 92.32 |
+| 9 | 3.5 | 92.54 | None valid | — |
+
+**What did steering alone buy?** Holding the budget at 8, adaptive preview
+saved 0.08 s and increased minimum clearance from 46.32 to 63.76 mm.
+The best settings across budgets saved 0.24 s over fixed preview. That
+comparison changes both steering and budget. At 8.25 the 6 → 4 policy
+took 28.80, 31.36 and 31.80 s. C3 reached 3.997689 m excursion, leaving
+2.31 mm. This passes the supplied test. Repeatability says little about
+tolerance to disturbances. At 9 all adaptive trials failed.
+
+**Checks.** 26 fixed and 23 adaptive settings passed. All 12 overlapping
+fixed rows matched pilot lap times, excursions and failure diagnostics.
+An isolated rerun reproduced the CSV byte for byte in 57.39 s. A separate
+replay of the winner in C3, C2, C1 order confirmed all three results.
+
+**Next checkpoint** — compare offset paths against zero offset at matched
+settings. Carry forward the 5 m fixed and 7 → 3 adaptive cases at 8, plus
+the 6 → 4 candidate at 8.25. Keep official timing and boundaries unchanged.
+Reserve gain and braking refinement for the later stage.
+
 ---
 
 # Appendix — Original page-by-page review and exploratory evidence

@@ -24,6 +24,7 @@ Run these commands from the root. Each writes or replaces the output listed besi
 
 | Command | Output |
 |---|---|
+| `python mariokart-henrique/doe.py --steering` | `mariokart-henrique/doe_steering.csv` for fixed and adaptive preview |
 | `python mariokart-henrique/doe.py --pilot` | `mariokart-henrique/doe_pilot.csv` for the 36-setting comparison |
 | `python mariokart-henrique/doe.py` | `mariokart-henrique/doe_results.csv` for the braking sweep |
 | `PYTHONPATH=mariokart-henrique python -m experiments.controller_figures` | Steering, offset and speed planning figures in `figures/` |

@@ -57,6 +57,19 @@ centreline excursions. Failed settings appear after all feasible settings.
 The fastest of 21 feasible settings took 92.20 s with 5 m preview, an
 8 m/s² budget and no ceiling. Running the sweep leaves the defaults unchanged.
 
+## Compare fixed and adaptive steering
+
+Run `python doe.py --steering` to replace `doe_steering.csv` and print the
+fastest valid settings in each group. Allow about a minute for 252 laps.
+Each group tests seven policies at each of six lateral acceleration budgets
+without a speed ceiling. The speed preview stays at 4 m.
+
+At each update, unsigned centreline curvature k (1/m) sets the steering
+preview in metres to `bend_m + (straight_m - bend_m) / (1 + k / 0.05)`.
+Equal endpoints give fixed preview. A 20 m radius gives the midpoint.
+The best fixed run took 92.20 s and the best adaptive run took 91.96 s.
+These experimental settings apply only inside the sweep.
+
 ## Verify with a fresh course simulator
 
 Replace only the original `time_optimal_controller` function in `mariokart.py`
