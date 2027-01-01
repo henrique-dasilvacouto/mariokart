@@ -46,5 +46,6 @@ dist/
 
 # Local experiment outputs and manual archives
 /mariokart-henrique/doe_results.csv
+/mariokart-henrique/doe_pilot.csv
 /mariokart-henrique/trajectories.png
 /*.zip

@@ -1,22 +1,31 @@
-"""Run the braking sweep, or verify reference laps with python doe.py --check."""
+"""Compare braking settings or run the crossed steering and speed pilot."""
 
 import argparse
 import csv
 from functools import partial
 from inspect import signature
 from itertools import product
-from math import inf, isfinite
+from math import inf, isfinite, prod
 from pathlib import Path
 from time import perf_counter
 
 import mariokart as mk
 from time_optimal_controller import time_optimal_controller
 
-GRID = {
+# Single-value factors document the fixed settings in each CSV row.
+BRAKING = {
+    "look_ahead": [4.0],
+    "v_top": [20.0],
     "a_lat_max": [7.0, 7.5, 8.0, 8.5],
     "a_dec": [5.0, 6.0],
 }
-FIXED = {"look_ahead": 4.0, "v_top": 20.0, "speed_look": 4.0}
+PILOT = {
+    "look_ahead": [1.5, 3.0, 4.0, 5.0, 6.0, 8.0],
+    "a_lat_max": [7.0, 8.0, 8.5],
+    "v_top": [20.0, inf],
+    "a_dec": [6.0],
+}
+FIXED = {"speed_look": 4.0, "ds": 0.5, "k_delta": 2.0}
 
 
 def checked(controller):
@@ -36,6 +45,7 @@ def evaluate(controller, *, vx_ref=mk.VX_REF):
     """Return all lap diagnostics. An incomplete run cannot earn a total."""
     laps = {}
     margins = []
+    excursions = {}
     failures = []
     # Keep the original time allowance even when testing a different constant target.
     for track in (1, 2, 3):
@@ -49,6 +59,7 @@ def evaluate(controller, *, vx_ref=mk.VX_REF):
             excursion = result["max_excursion"]
             if not isfinite(elapsed) or not isfinite(excursion):
                 raise ValueError("non-finite lap result")
+            excursions[track] = excursion
             margins.append(mk.TRACK_WIDTH - excursion)
             if not result["finished"]:
                 failures.append(f"C{track} incomplete")
@@ -64,6 +75,7 @@ def evaluate(controller, *, vx_ref=mk.VX_REF):
         "feasible": not failures and steps is not None,
         "total_s": steps * mk.DT if steps is not None else None,
         **{f"lap{i}": laps[i] * mk.DT if i in laps else None for i in (1, 2, 3)},
+        **{f"excursion{i}_m": excursions.get(i) for i in (1, 2, 3)},
         "margin_m": min(margins) if len(margins) == 3 else None,
         "failure": " | ".join(failures),
     }
@@ -103,33 +115,50 @@ def check_references():
     print(f"Reference checks passed in {perf_counter() - start:.2f} s. No CSV written.")
 
 
-def sweep():
-    unknown = (set(GRID) | set(FIXED)) - signature(time_optimal_controller).parameters.keys()
+def sweep(grid, filename):
+    unknown = (set(grid) | set(FIXED)) - signature(time_optimal_controller).parameters.keys()
     if unknown:
         raise SystemExit(f"Unknown settings: {sorted(unknown)}")
+
+    count = prod(len(levels) for levels in grid.values())
+    print(f"Running {count} configurations ({3 * count} laps)...", flush=True)
+    start = perf_counter()
     rows = []
-    for values in product(*GRID.values()):
-        settings = {**FIXED, **dict(zip(GRID, values))}
+    for values in product(*grid.values()):
+        settings = {**FIXED, **dict(zip(grid, values))}
         result = evaluate(partial(time_optimal_controller, **settings))
         rows.append({**settings, **result})
 
     rows.sort(key=ranking)
-    output = Path(__file__).with_name("doe_results.csv")
+    output = Path(__file__).with_name(filename)
     with output.open("w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=rows[0].keys())
         writer.writeheader()
         writer.writerows(rows)
-    for row in rows:
-        print(row)
-    if not rows[0]["feasible"]:
-        raise SystemExit("No valid configurations. See doe_results.csv for details.")
-    print(f"Fastest valid total: {rows[0]['total_s']:.2f} s. Wrote {output.name}.")
+
+    valid = [row for row in rows if row["feasible"]]
+    print(f"{len(valid)}/{count} valid in {perf_counter() - start:.2f} s. Wrote {output.name}.")
+    if not valid:
+        raise SystemExit("No valid configurations. See the CSV for failure details.")
+    best_time = valid[0]["total_s"]
+    for row in valid:
+        if row["total_s"] != best_time:
+            break
+        settings = ", ".join(f"{key}={row[key]}" for key in grid)
+        print(f"Fastest valid: {best_time:.2f} s, clearance {row['margin_m']:.5f} m")
+        print(settings)
+        print("Lap times (s):", " / ".join(f"{row[key]:.2f}" for key in ('lap1', 'lap2', 'lap3')))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="verify the reference cases")
-    if parser.parse_args().check:
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="verify the reference cases")
+    mode.add_argument("--pilot", action="store_true", help="run the 36-setting pilot")
+    args = parser.parse_args()
+    if args.check:
         check_references()
+    elif args.pilot:
+        sweep(PILOT, "doe_pilot.csv")
     else:
-        sweep()
+        sweep(BRAKING, "doe_results.csv")

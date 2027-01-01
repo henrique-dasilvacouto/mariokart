@@ -43,6 +43,20 @@ The CSV records the settings, lap times, unrounded clearance and any failure
 reason. A feasible run must finish all three laps within the track and
 command limits. The additional reserve is excluded from that check.
 
+## Compare steering preview and speed limits
+
+Run `python doe.py --pilot` to test 36 settings on all three circuits.
+The sweep combines six steering previews (1.5, 3, 4, 5, 6 and 8 m), three
+lateral acceleration budgets (7, 8 and 8.5 m/s²) and two speed ceilings
+(20 m/s or uncapped, recorded as `inf`). Curvature and braking still limit
+the planned speed in both cases.
+
+The command prints the fastest feasible settings and replaces `doe_pilot.csv`
+beside the script. Each row includes the three lap times and maximum
+centreline excursions. Failed settings appear after all feasible settings.
+The fastest of 21 feasible settings took 92.20 s with 5 m preview, an
+8 m/s² budget and no ceiling. Running the sweep leaves the defaults unchanged.
+
 ## Verify with a fresh course simulator
 
 Replace only the original `time_optimal_controller` function in `mariokart.py`

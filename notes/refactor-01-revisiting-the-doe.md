@@ -229,7 +229,48 @@ Starting from `086a3bb`, run `python doe.py --check` inside the hand-in folder. 
 
 The starter's peak offset was 2.62405 m, correcting the earlier clearance and runbook entries. The original eight-row sweep still ranked 92.56 s first and rejected 92.38 s on C3. Separate in-memory checks covered exact boundary equality, excess by 1 µm, incomplete laps, exceptions and invalid commands. No controller defaults changed.
 
-Next checkpoint — run the 36-configuration pilot and review interactions before expanding the search.
+### 3. Crossed pilot
+
+Starting from `427b23f`, run `python doe.py --pilot` in the hand-in folder.
+Section B’s full grid gave 36 distinct settings and 108 laps. An isolated
+rerun took 14.07 s and produced a byte-identical CSV. At that rate the
+eight-factor example above would take about 7.6 days sequentially.
+
+**Total time in seconds** · Each budget (m/s²) pairs a 20 m/s ceiling with
+no ceiling (∞). 🟢 valid under 93 s · 🟡 valid at least 93 s · 🔴 invalid.
+The colours help locate quick runs. Only simulator feasibility determines eligibility.
+
+| Preview (m) | 7 / 20 | 7 / ∞ | 8 / 20 | 8 / ∞ | 8.5 / 20 | 8.5 / ∞ |
+|---|---|---|---|---|---|---|
+| 1.5 | 🟡 100.18 | 🟡 100.44 | 🟡 103.24 | 🟡 103.82 | 🟡 104.72 | 🔴 105.22 |
+| 3 | 🟡 93.76 | 🟡 93.68 | 🟢 92.92 | 🟢 92.84 | 🟢 92.78 | 🟢 92.72 |
+| 4 | 🟡 93.68 | 🟡 93.58 | 🟢 92.64 | 🟢 92.56 | 🔴 92.38 | 🔴 92.30 |
+| 5 | 🟡 93.50 | 🟡 93.40 | 🟢 92.30 | 🟢 92.20 | 🔴 91.98 | 🔴 91.88 |
+| 6 | 🟡 93.12 | 🟡 93.02 | 🔴 91.84 | 🔴 91.74 | 🔴 91.48 | 🔴 91.38 |
+| 8 | 🔴 91.72 | 🔴 91.60 | 🔴 90.34 | 🔴 90.24 | 🔴 89.96 | 🔴 89.86 |
+
+**21 of 36 passed.** The earlier uncapped candidate remains fastest at
+5 m and 8 m/s². Moving from 4 to 5 m at the original ceiling saved 0.34 s.
+Removing the ceiling at 5 m saved another 0.10 s. Together these explain
+the 0.44 s improvement over v1.
+
+| Circuit | Lap (s) | Maximum excursion (m) | Clearance (m) |
+|---|---|---|---|
+| 1 | 28.92 | 3.47457 | 0.52543 |
+| 2 | 31.42 | 3.76035 | 0.23965 |
+| 3 | 31.86 | 3.95368 | 0.04632 |
+
+**Why vary preview?** With no ceiling, the fastest valid preview shifts
+from 6 to 5 to 3 m as the budget increases. At 8.5 m/s², 4 m misses C3
+by just 10.8 mm. At 8 m/s², 6 m fails on C2 and C3. Even the effect of
+the ceiling changes sign. At 1.5 m and 8 m/s² removing it costs 0.58 s,
+whereas at 5 m it saves 0.10 s. These totals alone cannot identify the cause.
+
+**Next checkpoint** — refine fixed preview around 3–6 m, especially near
+the C3 boundary. Probe above 8.5 at 3 m because that edge still has
+0.594 m clearance. Compare curvature-based preview on matched settings
+and search budgets. Keep the 1.5 m case for trace inspection and the
+92.20 s run as the reference. Controller selection remains open.
 
 ---
 
