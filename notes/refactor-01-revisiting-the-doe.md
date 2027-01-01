@@ -15,7 +15,7 @@ Remember how good it felt to understand the plots well enough to disagree with t
 **Refactor 01 takes the project from v1 to v2.** The refactor number counts redesigns. The report number counts completed editions.
 
 - **v1 — [Archived report](../reference/REPORT-v1.pdf).** This is the exact PDF reviewed on the iPad, preserved from `main` at `5e3655b`. It documents the 92.64 s controller. The [runbook](assignment-runbook.md) records that first iteration.
-- **v2 — planned.** This note proposes a computational DOE, alternative steering and path choices, and a reproducible hand-in. The 92.20 s review trial is a candidate. The final v2 result depends on validation.
+- **v2 — structure agreed.** The selected controller at `2c94b3d` completes the three circuits in 86.26 s. The report rewrite starts after the [report plan](#report-v2-agreed-structure) is committed. Earlier entries record the decisions as they stood at the time.
 
 Keep [REPORT.md](../REPORT.md) as the editable source and `REPORT.pdf` as the current hand-in. Leave archived PDFs unchanged. If a third edition is planned, save the completed v2 PDF as `reference/REPORT-v2.pdf` before starting Refactor 02. Record the source commit and verified result alongside its link.
 
@@ -202,6 +202,98 @@ Commit this note and `reference/REPORT-v1.pdf` together on `main` first. Then cr
 | 6. Refinement | Record gain interactions and reasons for stopping or expanding | `exp: refine feasible settings and compare feedback laws` |
 | 7. Selection | Verify independent replay and original simulator compatibility | `feat: apply the best verified controller settings` |
 | 8. Communication | Verify the extracted hand-in, timings, report, plots and video | `docs: publish report v2 with reproducible experiments and validated results` |
+
+## Report v2 agreed structure
+
+This expands checkpoint 8. Commit the plan separately before drafting A.
+Aim for 16–19 pages including references and appendices. Let the evidence
+determine the final length. Use descriptive headings, formal third-person
+prose and SI units. Keep development history, Git references and personal
+notes outside the submitted report.
+
+**Central question.** How did changes to the speed plan, planning line and
+feedback affect the fastest valid three-circuit time? Open with the measured
+result, then show how the evidence led to it. Keep the experiment numbers
+identical in the report, code, CSVs and video.
+
+| Section | Purpose and evidence | Target pages |
+|---|---|---:|
+| 1. Problem formulation | Define the common controller, summed lap time, mandatory limits and measured outputs. Show the three circuits and separate fixed constraints from design choices. | 1 |
+| 2. Baseline controller | Draw both proportional feedback loops acting on one kart. Follow with steering geometry and the constant-target failure on C2. | 1 |
+| 3. Mathematical formulation and controller design | Connect Unit 9 to traversal time, curvature, squared speed and the two planning passes. Show the speed profile. Introduce offset geometry when Experiment 5 motivates it. | 2 |
+| 4. Computational design of experiments | Explain simulation, rejection and ranking. Give the ten experiments 5–7 pages including the decision table, a workflow diagram and the key matched comparisons. | 5–7 |
+| 5. Experimental results | Compare milestone times and clearance. Show trajectories and speed against official distance for the baseline, initial plan and selected controller. Highlight the Experiment 10 interaction. | 2 |
+| 6. Controller selection and verification | Give the final parameters, per-circuit results, independent geometry check, command comparison and steering saturation. | 1 |
+| 7. Discussion and limitations | Explain unsuccessful trials, range sensitivity, stopping rationale, limits on generalisation and prioritised further work. | 1 |
+| 8. Conclusion | State the 10.32 s saving and the strongest supported design conclusions. Describe the fastest feasible setting tested. Global optimality remains unproven. | ½ |
+| Appendices and references | A covers reproduction, runtimes and CSVs. B records factor levels, units, rationale, controls and counts. Cite the brief, supplied code and course sources where used. | 2–3 |
+
+### Writing the mathematical examples
+
+For each central equation, introduce the driving situation, define symbols
+and units, substitute numbers, then explain the physical consequence.
+Distinguish illustrative calculations from sampled simulation results.
+Reuse the same bend where possible so the reader can follow one decision.
+
+| Concept | Worked example and interpretation |
+|---|---|
+| Steering feedback | A target 6.69° left of the heading gives 13.38° with gain 2. A 15° error requests 30°, so the kart receives the 25° limit. Label the target bearing and steering command separately. |
+| Speed feedback | At 12 m/s, a 7 m/s reference gives −5 m/s error. Gain 2 s⁻¹ requests −10 m/s². The brake command saturates at −6 m/s². Explain why pressing harder cannot increase the command. |
+| Traversal time | An ideal 60 m straight takes 5 s at 12 m/s and 4 s at 15 m/s. State the constant-speed assumption before introducing acceleration and braking. |
+| Corner speed | At 8 m/s² and radius 18 m the local limit is 12 m/s. At radius 72 m it is 24 m/s, reduced to 20 m/s by the initial ceiling. Both arguments of the minimum are speeds. |
+| Squared speed and braking | Derive the spatial update from the chain rule. Entering the 18 m bend at 12 m/s from 18 m/s requires (18² − 12²)/(2 × 6) = 15 m under ideal constant deceleration. Show the backward pass reserving 30 half-metre intervals. |
+| Sampling and preview | At 12 m/s the kart travels about 0.24 m in 20 ms. Separate that displacement from the 0.5 m grid and the selected 2.5 m steering and 7.5 m speed previews. The latter is not the braking distance. |
+| Track compliance | On C3 the maximum official excursion was 2.49069 m, leaving 4 − 2.49069 = 1.50931 m. Show official boundaries, centreline, planning line and actual trajectory on one bend. |
+
+### How the experiments carry the argument
+
+Use the [decision table](#report-draft--how-the-investigation-evolved) as
+the backbone of Section 4. Each entry leads into a short investigation.
+Embed the engineering question in the hypothesis, justify ranges and fixed
+controls, present measured results and rejection reasons, then identify the
+uncertainty that motivates the next experiment. Place the individual command
+beside the comparison. Give the strongest interactions space in the main
+text and move exhaustive factor inventories to Appendix B.
+
+- **1–3.** A constant target fails at a bend. Speed planning introduces
+  a voluntary clearance reserve and ceiling. Removing the ceiling has
+  opposite effects at different steering previews.
+- **4–5.** Adaptive steering wins on the centreline. Changing the planning
+  line reverses the ranking at the matched budget. Explain the distinction
+  between path tracking and official track compliance here.
+- **6–8.** Tuning only the best plans can discard a useful runner-up.
+  Reintroducing it reveals a path–budget interaction. Removing the budget
+  entirely eliminates anticipatory braking in this planner.
+- **9–10.** P wins the tested speed-loop comparison at 4 m previews.
+  Reopening both previews after tuning yields 86.26 s. The feedback ranking
+  remains conditional on the earlier previews. Quantify the increase in
+  steering saturation and the one-tick difference between the two finalists.
+
+Explain the adaptive-grid tie as an exploratory check outside the numbered
+runner. Distinguish retrospective range rationales from hypotheses actually
+tested. Count the 550 sweep rows as evaluations, including repeated controls.
+Keep invalid runs visible and separate from the feasible ranking.
+
+### Review and commit sequence
+
+| Milestone | Review before committing | Suggested commit subject |
+|---|---|---|
+| Plan | Agree on scope, examples and review sequence. Only this note changes. | `docs: agree report v2 structure and experiment-led writing plan` |
+| A | Sections 1–3. Check worked calculations, physical meaning, course references, two feedback loops and planning diagrams. | `docs: explain the kart dynamics and speed planner with worked examples` |
+| B | Section 4. Trace all ten hypotheses, controls, findings and transitions to the runner and CSV evidence. | `docs: connect ten controller experiments through their design decisions` |
+| C | Sections 5–6. Check figures against the saved data, 4316 command pairs and independent centreline distances. | `docs: compare controller performance and verify the selected trajectory` |
+| D | Sections 7–8, appendices and references. Check the build, figure labels, page flow, hand-in instructions and final PDF. | `docs: complete report v2 with limitations and reproduction guidance` |
+
+For validation, record that the official arrays were read-only during
+replay. Distances recomputed independently at all 4316 sampled positions
+agreed within 10⁻¹⁴ m. Closed track-edge polygons also contained all
+samples. Limit the claim to the simulator's sampled kart positions.
+
+Appendix A should distinguish the short controller run from the roughly
+six-minute DOE replay. Explain how to inspect a failed row and a matched
+pair in `output-experiments/`, including Experiment 6's two files. For the
+four-minute video, prepare the full summary beforehand and demonstrate a
+short comparison live. Keep the archived PDF unchanged.
 
 ## Decision log
 
