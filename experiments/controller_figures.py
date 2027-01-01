@@ -19,6 +19,60 @@ def save(fig, name):
     plt.close(fig)
 
 
+def circuits():
+    """Show all three official tracks at the same scale."""
+    fig, axes = plt.subplots(1, 3, figsize=(10, 2.8))
+    for number, ax in enumerate(axes, 1):
+        track = mk.load_track(number)
+        x, y = track["tx"], track["ty"]
+        left_x, left_y, right_x, right_y = mk.tracks.boundaries(x, y)
+        ax.fill(np.r_[left_x, right_x[::-1]], np.r_[left_y, right_y[::-1]], color="#dcebee")
+        for edge in ((left_x, left_y), (right_x, right_y)):
+            ax.plot(*edge, color=INK, lw=1)
+        ax.plot(x, y, "--", color=TEAL, lw=1)
+        ax.plot([left_x[0], right_x[0]], [left_y[0], right_y[0]], color=ORANGE, lw=3)
+        cx, cy = (x.min() + x.max()) / 2, (y.min() + y.max()) / 2
+        ax.set(aspect="equal", xlim=(cx - 85, cx + 85), ylim=(cy - 64, cy + 64))
+        ax.set_title(f"Circuit {number}", weight="bold")
+        ax.axis("off")
+    fig.tight_layout(pad=0)
+    save(fig, "circuits")
+
+
+def feedback():
+    """Trace both baseline commands and the measured states they share."""
+    fig, ax = plt.subplots(figsize=(11, 2.6))
+    ax.set(xlim=(0, 11), ylim=(.6, 3))
+    ax.axis("off")
+
+    def arrow(start, end):
+        ax.annotate("", end, start, arrowprops=dict(arrowstyle="->", color=INK, lw=1.5))
+
+    for x, label, gain, limit, measured in [
+        (2, "Target bearing", "2", "±25°", "Heading"),
+        (9, "Target speed", "2 s⁻¹", "−6 to +4 m/s²", "Forward speed"),
+    ]:
+        direction = 1 if x == 2 else -1
+        ax.text(x, 2.72, label + "  (+)", ha="center", weight="bold")
+        arrow((x, 2.62), (x, 2.16))
+        ax.text(x, 1.96, "Error  ×  " + gain, ha="center", va="center",
+                bbox=dict(boxstyle="round,pad=.35", fc="#dfefef", ec=TEAL))
+        arrow((x, 1.68), (x, 1.25))
+        ax.text(x, 1, limit, ha="center", va="center", color=ORANGE,
+                bbox=dict(boxstyle="round,pad=.35", fc="#fff3ea", ec=ORANGE))
+        arrow((x + direction, 1), (5.5 - direction * .62, 1))
+        ax.text(x + direction * 1.94, 1.15, "Steering" if x == 2 else "Acceleration",
+                ha="center")
+        branch = x + direction * 2.15
+        arrow((5.5, 1.96), (x + direction * .86, 1.96))
+        ax.text(branch, 2.14, measured + " (−)", ha="center", color=TEAL)
+    ax.plot([5.5, 5.5], [1.25, 1.96], color=INK)
+    ax.scatter(5.5, 1.96, color=INK, s=12)
+    ax.text(5.5, 1, "Kart", ha="center", va="center", color="white",
+            bbox=dict(boxstyle="round,pad=.55", fc=INK))
+    save(fig, "feedback")
+
+
 def baseline(target):
     samples = []
 
@@ -111,6 +165,8 @@ def profile(track):
 
 
 if __name__ == "__main__":
+    circuits()
+    feedback()
     circuit = mk.load_track(2)
     reference = baseline(12)
     steering(circuit, reference)
