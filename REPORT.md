@@ -400,18 +400,18 @@ Experiment 11 revisits the centreline reference. Its rows measure sensitivity to
 
 ### 5.2 Where the lap time was saved
 
-The table follows the fastest valid result available after each stage. The savings in seconds add to 10.32 s. The percentages in Section 5.1 are cumulative. A change between winners can include several settings, so the matched comparisons in Section 4 are needed to separate their effects.
+The baseline kart finished the three circuits in 96.58 s. The final controller took 86.26 s. Each row shows how much faster the best valid run became at that stage. Together, the six savings add up to **10.32 s**.
 
-| Design change | Time gained | What changed for the driver |
+| Stage | Time saved | What changed on the track |
 |:------------------|:-----------|:--------------------------------------------|
-| Baseline to initial plan | 3.94 s | A constant speed request became a sequence of targets. The kart could accelerate along a straight and start braking before reaching a bend. Steering preview also shortened from 6 to 4 m. |
-| Initial plan to Experiment 4 | 0.68 s | Removing the extra clearance rule admitted more plans. Removing the speed ceiling allowed higher targets on straights. Steering preview then varied with curvature. |
-| Experiment 4 to 5 | 2.78 s | The driver could use the width of the road to set up a turn. A different approach changed both the steering targets and the speed plan. Fixed preview became faster. |
-| Experiment 5 to 6 | 1.82 s | Refining the fixed plan saved 0.52 s. Stronger feedback saved another 1.30 s by changing the command for a given error. A 1 m/s speed deficit now requested 4 rather than 2 m/s². |
-| Experiment 6 to 9 | 0.16 s | A larger path offset allowed a higher lateral budget. Several settings then tied. More complex speed feedback failed to improve that time. |
-| Experiment 9 to 10 | 0.94 s | A driver can aim at a nearby point while anticipating the next change of speed farther down the road. Steering used 2.5 m and speed used 7.5 m. |
+| Baseline to first plan | 3.94 s | The baseline aimed for 12 m/s everywhere. The new controller let the kart go faster on straights and started braking before tight bends. It also aimed the steering 4 m ahead instead of 6 m. |
+| First plan to Experiment 4 | 0.68 s | The kart could now exceed 20 m/s on straights and aim closer in bends. Runs that came within 20 cm of the track edge also counted, provided the kart stayed on track. |
+| Experiment 4 to 5 | 2.78 s | The kart could approach a bend from the outside and turn towards the inside. With this wider approach, it was quicker to steer towards a point 4 m ahead throughout the lap. |
+| Experiment 5 to 6 | 1.82 s | Adjusting corner speeds and braking saved 0.52 s. Making steering and speed corrections stronger saved another 1.30 s. For example, when the kart was 1 m/s too slow, it now asked for twice as much acceleration. |
+| Experiment 6 to 9 | 0.16 s | Moving the planned line slightly farther from the centre let the kart take bends faster without leaving the track. Adding integral and derivative terms to the speed controller saved no further time. |
+| Experiment 9 to 10 | 0.94 s | The kart had been looking 4 m ahead for both steering and speed. It went faster when it steered towards a nearer point (2.5 m) while preparing for speed changes farther ahead (7.5 m). |
 
-**Interpreting the largest changes.** Changing the line and tuning the plan and gains together accounted for 4.60 s between Experiments 4 and 6. The 2.78 s change between winners in Experiment 5 differs from the 3.24 s gain measured with fixed preview on both lines. The former compares the best available controllers. The latter holds steering policy constant.
+**Why does Experiment 5 also report a saving of 3.24 s?** The table compares the fastest runs before and after the change of line. Those runs used different steering strategies. To measure the effect of the line alone, Experiment 5 kept steering preview at 4 m on both runs. The kart took 92.42 s following the centreline and 89.18 s on the new line, a saving of 3.24 s.
 
 <!-- pagebreak -->
 
@@ -600,18 +600,20 @@ Experiment 5 retains (5, 5) and (7, 3) at budget 8, plus (4, 4) and (6, 4) at 8.
 
 The controller and experiments were developed using an AI-assisted approach. Anthropic’s Claude Haiku 5.5 supported the initial project setup. OpenAI Codex (GPT-6) helped explore alternative control strategies, implement and review the Python code, interpret simulation results, prepare figures and revise the report.
 
-Each design cycle combined discussion of a driving problem with a practical check in the simulator. Proposed changes were reviewed and edited before running the comparisons locally. The measured lap times, track excursions and control commands then informed the next design decision.
-
-For example, the first report described a controller that completed the three circuits in 92.64 s. Reading it again raised a question about three choices that had become part of the design. How much time could be saved by relaxing the 20 cm clearance reserve, removing the 20 m/s speed ceiling or allowing the kart to follow a different line? Experiment 1 retained the original plan as a reference. Experiments 2, 3 and 5 examined each choice in turn.
-
-A second review revealed that the comparison of uniform and adaptive grid spacing could only be traced back to exploratory calculations. Adding Experiment 11 made it possible to repeat that comparison directly.
+Reviewing the first report raised three questions. Did the kart need a 20 cm clearance reserve, a 20 m/s speed ceiling or a line down the middle of the road? Experiment 1 preserved the original plan for comparison. Experiments 2, 3 and 5 tested those assumptions. Each change was reviewed and run locally before the next design decision.
 
 ### C.2 Software design and version control
 
-Git preserved the first controller and report while development continued on a separate branch. Recording each experiment alongside its findings made it possible to revisit earlier decisions, recover the settings behind a result and check whether a code change affected the kart’s behaviour.
+Git preserved the first report and controller while development continued on a separate branch. The first eleven experiments and their review spanned 39 commits, including 21 on that branch. Recording each change alongside its findings made it possible to revisit earlier decisions.
 
-The experiments and the standalone laps use the same `time_optimal_controller` function. For example, Experiment 11 changes the spacing of the planning points while retaining the same forward and backward passes. This isolates the effect of grid spacing without maintaining a second implementation of the planner.
+The experiments and standalone laps use the same `time_optimal_controller` function. Experiment 11 changes the spacing of planning points while reusing both speed planning passes.
 
 ### C.3 Verification
 
 After integration, the standalone controller reproduced all 4,316 steering and acceleration command pairs from the experimental implementation. Running the circuits in reverse order after replacing only the permitted function in a copy of the supplied simulator gave the same three lap times. Section 6 describes the separate geometric check against the official centreline.
+
+### C.4 Reflection on AI-assisted learning
+
+A useful part of studying AI at master’s level is learning to question a plausible answer. The first design already completed all three laps and saved 3.94 s (4.08%). It would have been easy to stop there. Working with AI made it practical to turn questions from the report review into further experiments. The final design saved 10.32 s (10.69%).
+
+The same process helped challenge an idea that seemed promising. Placing more planning points in slow bends saved 0.02 s on Circuit 2 but cost exactly as much on Circuit 1. That result gave a reason to keep the simpler grid.
