@@ -15,7 +15,7 @@ Remember how good it felt to understand the plots well enough to disagree with t
 **Refactor 01 takes the project from v1 to v2.** The refactor number counts redesigns. The report number counts completed editions.
 
 - **v1 — [Archived report](../reference/REPORT-v1.pdf).** This is the exact PDF reviewed on the iPad, preserved from `main` at `5e3655b`. It documents the 92.64 s controller. The [runbook](assignment-runbook.md) records that first iteration.
-- **v2 — structure agreed.** The selected controller at `2c94b3d` completes the three circuits in 86.26 s. The report rewrite starts after the [report plan](#report-v2-agreed-structure) is committed. Earlier entries record the decisions as they stood at the time.
+- **v2 — [Completed report](../mariokart-henrique/REPORT.pdf).** The selected controller at `2c94b3d` completes the three circuits in 86.26 s. The 19-page report was completed at `2b10538`. See [Milestone D](#milestone-d--report-v2-ready-for-final-reading) for verification. Earlier entries preserve the reasoning at each stage.
 
 Keep [REPORT.md](../REPORT.md) as the editable source and `REPORT.pdf` as the current hand-in. Leave archived PDFs unchanged. If a third edition is planned, save the completed v2 PDF as `reference/REPORT-v2.pdf` before starting Refactor 02. Record the source commit and verified result alongside its link.
 
@@ -140,26 +140,7 @@ Rerun the winning candidate from a clean process on the unchanged simulator. Rev
 
 ### One folder to submit, one copy to maintain
 
-**Decision for the refactor.** Rename `submission/` to `mariokart-henrique/` and move the existing `experiments/doe.py` into it. The DOE is a deliverable. The professor should be able to inspect the design, run it and reproduce the selection without access to the rest of the repository. This is a proposed layout. No files move in the planning commit.
-
-```text
-README.md                         future Henrique — orientation and maintenance
-notes/                            decisions, experiment history and rehearsal notes
-reference/                        course handout and untouched local backup
-mariokart-henrique/               the folder to zip manually
-    README.md                     examiner — setup, quick run and full experiment
-    environment.yaml
-    mariokart.py                  unchanged course simulator
-    tracks.py
-    test_mariokart.py
-    time_optimal_controller.py    only implementation of the chosen policy
-    doe.py                        hypotheses, factors, findings and command line
-    doe_utils.py                  simulation checks, geometry, ranking and output
-    REPORT.pdf
-    presentation.mp4              local recording, still ignored by Git
-```
-
-Keep report sources, figure scripts and build tools together outside the hand-in if they serve only authoring. If a figure or table is needed to interpret the experiment, include it in the PDF or make it reproducible with the delivered code. Avoid a packaging script, duplicate controllers and a second DOE. Update paths in both READMEs, report build, plotting tools, ignore rules and active instructions when the folder moves. Preserve historical notes as a record of the old layout.
+The [submission folder](../mariokart-henrique/README.md) contains the controller, unmodified simulator, experiment runner and report. The [root README](../README.md) covers authoring tools, local CSVs and manual packaging. The original report and development notes stay outside the hand-in.
 
 ### Examiner workflow
 

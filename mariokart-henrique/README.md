@@ -31,7 +31,7 @@ planned 7.5 m ahead. The dimensionless steering gain is 5 and the speed
 gain is 4 s⁻¹. The speed plan uses a 0.5 m grid, a 9.5 m/s² lateral budget, 6 m/s² planned braking and no
 global speed ceiling. All three circuits use these same settings.
 
-[REPORT.pdf](REPORT.pdf) compares the ten experiments and verifies the selected controller in Sections 5 and 6.
+[REPORT.pdf](REPORT.pdf) explains the ten experiments on pages 5–11, compares results on page 12 and verifies the selected controller on pages 13–14. Appendix A covers reproduction. Appendix B lists the factor levels and counts for the 550 evaluations.
 
 ## Replay the investigation
 
@@ -82,7 +82,7 @@ The 91.96 s adaptive run also changed the budget to 8.25 m/s².
 
 ### Experiment 1 — Verify reference cases
 
-Run `python doe.py --experiment_1` to check six configurations without writing files.
+Run `python doe.py --experiment_1` to check six configurations without writing a CSV.
 The baseline tracks a constant 12 m/s. The starter is the supplied
 bend-aware controller. The three preview rows use the same curvature-based
 speed planner with an 8 m/s² lateral budget and 6 m/s² planned braking.
