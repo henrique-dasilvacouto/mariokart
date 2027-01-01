@@ -308,6 +308,74 @@ Both grids took 92.24 s. The variable grid lost 0.02 s on C1 and gained 0.02 s o
 
 <!-- pagebreak -->
 
+## 5. Experimental results
+
+### 5.1 Three-circuit comparison
+
+The full replay reports the baseline, the initial speed plan and the fastest valid representative of each comparison below. Clearance is the smallest margin across all three circuits. Savings use the same 96.58 s baseline throughout. Several experiments deliberately repeat a control, so successive savings cannot be added.
+
+| Experiment and policy | Time (s) | Clearance (cm) | Time saved |
+|:-----------------------------------|----------:|----------------:|--------------:|
+| 1. Baseline | 96.58 | 35.059 | 0.00% |
+| 1. Initial speed plan | 92.64 | 24.457 | 4.08% |
+| 2. Braking | 92.56 | 2.677 | 4.16% |
+| 3. Preview and ceiling | 92.20 | 4.632 | 4.54% |
+| 4. Fixed preview | 92.20 | 4.632 | 4.54% |
+| 4. Variable preview | 91.96 | 0.231 | 4.78% |
+| 5. Offset, fixed preview | 89.18 | 37.053 | 7.66% |
+| 5. Offset, variable preview | 89.32 | 2.915 | 7.52% |
+| 6. Tuning, fixed preview | 87.36 | 15.217 | 9.55% |
+| 6. Tuning, variable preview | 87.78 | 11.924 | 9.11% |
+| 7. Path and budget | 87.20 | 3.316 | 9.71% |
+| 8. Corner limits | 87.20 | 7.777 | 9.71% |
+| 9. Speed P | 87.20 | 7.777 | 9.71% |
+| 9. Speed PI | 87.24 | 6.147 | 9.67% |
+| 9. Speed PID | 87.22 | 1.047 | 9.69% |
+| **10. Preview tuning** | **86.26** | **150.931** | **10.69%** |
+
+### 5.2 Contributions to the time reduction
+
+The initial speed plan accounted for 3.94 s of the 10.32 s reduction. By Experiment 4 the best centreline run had saved another 0.68 s. Changing the planning line then reduced the best observed time by 2.78 s, from 91.96 to 89.18 s. This comparison includes a change in steering policy. The matched fixed-preview comparison in Experiment 5 isolates the 3.24 s effect of changing the line.
+
+Experiments 7–9 tied at 87.20 s. The selected candidate in Experiment 8 more than doubled the clearance of the Experiment 7 winner at that time. Experiment 10 improved both measures again. Its 150.931 cm clearance warrants examining where the kart accelerated and where it slowed down.
+
+<!-- pagebreak -->
+
+### 5.3 Trajectories and speed along the circuits
+
+Figure 6 compares three stages of the design. Each speed sample is located by projecting the kart onto the official centreline. This aligns the same bends across runs even when the controllers reach them at different times or follow lines of different lengths.
+
+![Simulated trajectories within the official boundaries (left) and measured forward speed against centreline distance (right). Each row shows one circuit.](figures/results.png)
+
+**Circuit 2.** At 50 m the selected kart travelled at approximately 19.9 m/s, compared with 19.3 m/s for the initial plan and 12.0 m/s for the baseline. At 80 m the selected kart had already slowed to 14.2 m/s, while the initial plan still carried 18.2 m/s. By 100 m both planned runs were near 7 m/s, below the baseline's 9.4 m/s. These values use linear interpolation between recorded samples.
+
+The selected controller gained 4.08 s on this circuit despite travelling more slowly through part of the bend. Its peak speed of 21.0 m/s occurred about 57 m into the lap. The separate previews allow the kart to respond to the upcoming speed reduction while steering towards a much nearer point.
+
+<!-- pagebreak -->
+
+## 6. Controller selection and verification
+
+The fastest valid run used a fixed steering preview of 2.5 m and a speed preview of 7.5 m. The proportional gains were 5 for steering and 4 s$^{-1}$ for speed. The planner used a 1.3 m offset amplitude, a 0.5 m grid, a lateral budget of 9.5 m/s² and planned braking of 6 m/s² without a global speed ceiling. The same settings applied on all three circuits.
+
+| Circuit | Baseline (s) | Selected (s) | Saved (s) | Max. excursion (m) |
+|:---|---:|---:|---:|---:|
+| 1 | 29.44 | 26.68 | 2.76 | 1.94604 |
+| 2 | 33.82 | 29.74 | 4.08 | 2.21456 |
+| 3 | 33.32 | 29.84 | 3.48 | 2.49069 |
+| **Total** | **96.58** | **86.26** | **10.32** | |
+
+### 6.1 Independent track check
+
+![Circuit 3 near the maximum excursion (dot). The dark boundaries remain fixed around the dashed official centreline.](figures/clearance.png){width=85%}
+
+The official waypoint and distance arrays were read-only during replay. A separate calculation projected every sampled position onto each original line segment, clipped the projection to its endpoints and took the shortest distance. All 4,316 distances agreed with the simulator within $10^{-14}$ m. A second check placed every sample between the closed inner and outer track edges. On Circuit 3 the closest approach to the limit left $4-2.49069=1.50931$ m. These checks cover sampled positions only.
+
+### 6.2 Command verification
+
+The standalone controller reproduced all 4,316 steering and acceleration pairs from the experimental policy exactly. Steering reached its limit on 398 updates (9.2%), compared with 86 of 4,363 (2.0%) for the 4 m preview pair. The simulator records the crossing command before advancing its clock, so each lap contains one more command than its reported time divided by 0.02 s.
+
+<!-- pagebreak -->
+
 ## References
 
 [1] TU/e, 4SC000. *Project 1 – Mario Kart Challenge*, pp. 1–5.

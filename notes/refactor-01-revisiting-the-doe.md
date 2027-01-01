@@ -326,6 +326,21 @@ separate. No simulator rerun was needed for this writing milestone.
 Rebuilt the PDF and checked page flow. Milestone C adds the trajectory
 comparisons and independent validation of the selected controller.
 
+### Milestone C — Results and verification ready for review
+
+Pages 12–14 compare the 16 replay summary rows, align three controllers by
+official distance and show C3 at maximum excursion. At 80 m on C2, the
+selected kart was already down to 14.2 m/s against 18.2 m/s for the initial
+plan. The comparison uses interpolated forward speed at the same progress.
+
+Replayed the three controllers and compared the selected defaults with
+the winning Experiment 10 CSV settings through the DOE wrapper. All 4,316
+command pairs matched. The official arrays were read-only. Independent
+segment distances differed by at most 9.16 × 10⁻¹⁵ m and every sampled
+position lay between the track-edge polygons. Steering saturated on
+129, 64 and 205 updates respectively. Rebuilt and inspected the PDF.
+The earlier comparison with the pre-deployment policy is recorded below.
+
 ## Decision log
 
 ### Stage 1 — Self-contained hand-in

@@ -31,7 +31,7 @@ planned 7.5 m ahead. The dimensionless steering gain is 5 and the speed
 gain is 4 s⁻¹. The speed plan uses a 0.5 m grid, a 9.5 m/s² lateral budget, 6 m/s² planned braking and no
 global speed ceiling. All three circuits use these same settings.
 
-[REPORT.pdf](REPORT.pdf) currently describes the initial 92.64 s design.
+[REPORT.pdf](REPORT.pdf) compares the ten experiments and verifies the selected controller in Sections 5 and 6.
 
 ## Replay the investigation
 

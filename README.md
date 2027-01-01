@@ -19,7 +19,7 @@ After recording, add `mariokart-henrique/presentation.mp4` locally and zip the f
 The selected Experiment 10 controller uses a 1.3 m offset amplitude,
 2.5 m steering preview and 7.5 m speed preview. It runs without the DOE
 or saved CSVs. The report and [comparison figure](figures/results.png)
-still show the initial 92.64 s design pending the report revision.
+compare the baseline, initial speed plan and selected controller.
 
 ## Experiments and generated files
 
@@ -48,7 +48,7 @@ The `-B` option prevents new bytecode files during the run.
 | `python mariokart-henrique/doe.py --experiment_10` | `experiment_10.csv` for the final preview comparison |
 | `python mariokart-henrique/doe.py --all` | All ten experiments with concise findings and a final comparison |
 | `PYTHONPATH=mariokart-henrique python -m experiments.controller_figures` | Steering, offset and speed planning figures in `figures/` |
-| `PYTHONPATH=mariokart-henrique python -m experiments.plot_results` | `figures/results.png` |
+| `PYTHONPATH=mariokart-henrique python -m experiments.plot_results` | `figures/results.png` and `figures/clearance.png` |
 | `PYTHONPATH=mariokart-henrique python -m experiments.make_track_figures --combined` | Track PDFs and MATLAB geometry exports in `figures/` |
 | `(cd figures && python ../mariokart-henrique/test_mariokart.py)` | Geometry checks, supplied baseline and stub and `figures/trajectories.png` |
 
