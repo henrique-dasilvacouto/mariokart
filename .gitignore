@@ -45,11 +45,6 @@ dist/
 *.mp4
 
 # Local experiment outputs and manual archives
-/mariokart-henrique/doe_results.csv
-/mariokart-henrique/doe_pilot.csv
-/mariokart-henrique/doe_steering.csv
-/mariokart-henrique/doe_path.csv
-/mariokart-henrique/doe_plans.csv
-/mariokart-henrique/doe_gains.csv
-/mariokart-henrique/trajectories.png
+/mariokart-henrique/*.csv
+/mariokart-henrique/*.png
 /*.zip

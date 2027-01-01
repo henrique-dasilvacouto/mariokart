@@ -203,7 +203,7 @@ def steering_trials(fixed, plans, *, curvature_scale, offsets=None):
                 yield dict(settings, offset_m=offset)
 
 
-def sweep(trials, filename, controller=time_optimal_controller):
+def sweep(trials, filename, controller=time_optimal_controller, *, compact=False):
     trials = list(trials)
     allowed = set(signature(time_optimal_controller).parameters)
     allowed.update(signature(controller).parameters)
@@ -233,13 +233,35 @@ def sweep(trials, filename, controller=time_optimal_controller):
         print_best(valid)
         return {"Best": valid[0]}, valid
 
+    if compact:
+        print("\nPreview    Valid  Time (s)  Margin (cm)  Offset (m)  Budget (m/s²)  Kδ  Kv")
     winners = {}
     for label, fixed in (("Fixed", True), ("Adaptive", False)):
+        if not any((r["straight_m"] == r["bend_m"]) == fixed for r in rows):
+            continue
         group = [r for r in valid if (r["straight_m"] == r["bend_m"]) == fixed]
-        print_best(group, label)
+        if compact:
+            print_comparison(group, label)
+        else:
+            print_best(group, label)
         if group:
             winners[label] = group[0]
     return winners, valid
+
+
+def print_comparison(group, label):
+    """Keep all ties visible without repeating the shared planner settings."""
+    if not group:
+        print(f"{label:<10}     0")
+        return
+    for index, row in enumerate(group):
+        if row["total_s"] != group[0]["total_s"]:
+            break
+        name = label if index == 0 else "  tie"
+        count = str(len(group)) if index == 0 else ""
+        print(f"{name:<10}{count:>6}{row['total_s']:10.2f}{100 * row['margin_m']:13.3f}"
+              f"{row['offset_m']:12g}{row['a_lat_max']:15g}"
+              f"{row['k_delta']:4g}{row['k_vx']:4g}")
 
 
 def print_note(title, text):

@@ -466,6 +466,60 @@ Recheck nearby budgets with tuned gains before selection. Inspect steering
 saturation and the path at the lap seam before deciding on further complexity.
 The result is experimental until verified in the standalone controller.
 
+### 7. Does the path change the feasible lateral budget?
+
+From `0588d06`, run `python doe.py --experiment_7`. This is a follow-up
+to the two-stage selection in Experiment 6. With the original gains,
+1.2 m lost to 1 m at a budget of 9 by just 0.04 s. The second stage only
+retuned the winner. That saved computation but left a plausible alternative
+unexamined. Cross both amplitudes with the original and tuned gain pairs.
+Keep steering and speed preview at 4 m, braking at 6 m/s² and no speed cap.
+
+| Budget (m/s²) | Original, 1 m | Original, 1.2 m | Tuned, 1 m | Tuned, 1.2 m |
+|---|---:|---:|---:|---:|
+| 9 | 88.66 | 88.70 | 87.36 | 87.38 |
+| 9.5 | C3 failed | 88.36 | C3 failed | **87.20** |
+| 10 | C3 failed | C3 failed | C3 failed | C3 failed |
+
+Six of twelve settings passed. At 9.5 the offset determined feasibility
+for both gain pairs. The tuned gains saved 1.16 s at 1.2 m and 9.5.
+Compared with Experiment 6 the net saving was 0.16 s, split across C1
+(0.00), C2 (0.06) and C3 (0.10). Minimum clearance fell from 15.22 to
+3.32 cm. This passes the supplied test. No robustness claim follows.
+
+### Report draft — how the investigation evolved
+
+These are sequential experiments. Each result informed the next question.
+The early ranges were engineering choices. The table explains their
+rationale retrospectively where the original selection was undocumented.
+Only simulator constraints are hard limits. Keep these distinctions in v2.
+
+| Experiment | Why these levels? | Evidence and remaining question |
+|---|---|---|
+| 1. Baseline | Raise the supplied 12 m/s setpoint by 0.5 while keeping steering unchanged. | C2 failed by 2.28 mm. Can speed vary with geometry? Smaller increments remain untested here. |
+| 2. Braking | Sample 7–8.5 m/s² around the initial lateral budget of 8. Compare braking at the 6 m/s² command limit with earlier braking at 5. | The voluntary reserve cost 0.08 s. Would the result survive changes to the fixed 4 m preview and 20 m/s cap? |
+| 3. Preview and ceiling | Span 1.5–8 m around the initial 4 m and supplied 6 m. Remove the cap as a direct comparison. | Removing the cap helped at 5 m and hurt at 1.5 m. Could preview depend on curvature? Intermediate caps remain open. |
+| 4. Variable steering | Refine the successful 3–6 m region in 0.5 m steps. Match seven variable policies, including a reversed pair. | Adaptive saved 0.08 s at budget 8. Does this survive a different planning line? Only one curvature scale was tested. |
+| 5. Path | Include zero and reversed shifts. Extend the initial 1 m edge to 3 m to check for a reversal. | Fixed preview won at 1 m. Would finer offsets and retuned gains change the ranking? The offset shape stayed fixed. |
+| 6. Refinement | Bracket 1 m by ±0.2 m. Retain the previous budget and probe up to 9. Expand gains beyond the initial upper winner of 2.5. | Fixed reached 87.36 s at the highest budget. Did selecting plans before tuning discard useful combinations? |
+| 7. Joint check | Keep the 1.2 m runner-up. Step above 9 twice by 0.5 to test whether both paths fail together. | Only 1.2 m passed at 9.5. Both failed at 10. Could a neighbouring combination do better? |
+
+**Figure for v2.** Use the three valid tuned cases (1 m, 9), (1.2 m, 9)
+and (1.2 m, 9.5). The first pair isolates geometry and the second isolates
+budget. Plot speed and signed lateral displacement against official
+centreline distance on C3, with ±4 m boundaries. Zoom in around the
+largest excursion and label curves directly. Mark the failed fourth
+combination in the table. Use a separate compact milestone chart for
+total times. Avoid overlaying seven trajectories on each circuit.
+
+**Stopping proposal, pending discussion.** One local confirmation grid
+with offsets 1.1, 1.2 and 1.3 m, budgets 9.25, 9.5 and 9.75 m/s² and both
+tied fixed gain pairs (5, 4) and (5, 5). This halves the previous steps
+and costs 18 configurations. Freeze the search after that budget, record
+any unresolved edge, and replay the best feasible settings independently.
+Report the fastest observed result. A finite grid on three known circuits
+cannot establish a global optimum or generalisation to unseen tracks.
+
 
 ---
 

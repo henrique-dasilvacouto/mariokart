@@ -225,8 +225,11 @@ def experiment_6_refinement():
         ))
 
     # Step 2 — Rank plans before changing either feedback gain.
-    print("Part A — Path amplitude, lateral budget, speed preview and braking")
-    best_plans, valid = utils.sweep(plans, "doe_plans.csv", utils.path_controller)
+    print("Kδ = steering gain, Kv = speed gain (1/s). Lap details are in the CSVs.")
+    print("\nPart A — Path amplitude, lateral budget, speed preview and braking")
+    best_plans, valid = utils.sweep(
+        plans, "doe_plans.csv", utils.path_controller, compact=True,
+    )
 
     # Step 3 — Cross both gains beyond the initial 2.5 boundary, retaining (2, 2).
     levels = [1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0]
@@ -238,7 +241,9 @@ def experiment_6_refinement():
         ))
 
     print("\nPart B — Steering and speed gains")
-    winners, _ = utils.sweep(gains, "doe_gains.csv", utils.path_controller)
+    winners, _ = utils.sweep(
+        gains, "doe_gains.csv", utils.path_controller, compact=True,
+    )
 
     # Step 4 — Separate the effect of planning from the effect of feedback.
     for name, winner in winners.items():
@@ -255,6 +260,50 @@ def experiment_6_refinement():
     return {f"6. Tuning / {name}": row for name, row in winners.items()}
 
 
+# ====================================================================
+# Experiment 7 — Path amplitude and the lateral budget
+# Run with: > python doe.py --experiment_7
+# ====================================================================
+
+def experiment_7_path_and_budget():
+    """
+    Hypothesis
+    A larger offset may keep the kart on track above the 9 m/s² budget
+    where the fixed preview search ended in Experiment 6.
+    """
+
+    # Step 1 — Cross the original and tuned gains with the same six plans.
+    trials = []
+    budgets = [9.0, 9.5, 10.0]
+    for steering_gain, speed_gain in [(2, 2), (5, 4)]:
+        fixed = dict(UNCAPPED, straight_m=4, bend_m=4, curvature_scale=0.05,
+                     k_delta=steering_gain, k_vx=speed_gain)
+        trials.extend(utils.combinations(
+            fixed, offset_m=[1.0, 1.2], a_lat_max=budgets,
+        ))
+
+    # Step 2 — Keep invalid runs so we can see where each path fails.
+    winners, valid = utils.sweep(trials, "doe_boundary.csv", utils.path_controller)
+
+    # Step 3 — Compare each budget at the tuned gains and fixed 4 m preview.
+    print("\nTuned gains (5, 4)      1.0 m offset    1.2 m offset")
+    for budget in budgets:
+        times = {r["offset_m"]: f"{r['total_s']:.2f} s" for r in valid
+                 if r["k_delta"] == 5 and r["a_lat_max"] == budget}
+        print(f"  {budget:4.1f} m/s²          {times.get(1.0, 'invalid'):>15}"
+              f"{times.get(1.2, 'invalid'):>16}")
+
+    control = next(r for r in valid if r["k_delta"] == 5 and r["offset_m"] == 1
+                   and r["a_lat_max"] == 9)
+    best = winners["Fixed"]
+    utils.print_note(
+        "Finding",
+        f"The {best['offset_m']:g} m offset at {best['a_lat_max']:g} m/s² "
+        f"saved {control['total_s'] - best['total_s']:.2f} s over Experiment 6.",
+    )
+    return {"7. Path and budget": best}
+
+
 EXPERIMENTS = {
     1: ("Baseline and reference checks", experiment_1_baseline),
     2: ("Braking and clearance", experiment_2_braking),
@@ -262,6 +311,7 @@ EXPERIMENTS = {
     4: ("Fixed versus variable steering preview", experiment_4_variable_steering),
     5: ("Alternative planning lines", experiment_5_alternative_paths),
     6: ("Planning and feedback refinement", experiment_6_refinement),
+    7: ("Path amplitude and the lateral budget", experiment_7_path_and_budget),
 }
 
 

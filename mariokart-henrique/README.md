@@ -41,7 +41,7 @@ python doe.py --all
 Allow roughly four minutes. Each experiment states its hypothesis, runs
 the simulations and prints a finding calculated from the results. The
 final table compares total time and minimum clearance across all three
-circuits. Savings use the measured baseline. Experiments 2–6 replace
+circuits. Savings use the measured baseline. Experiments 2–7 replace
 their respective CSV files beside the script.
 
 | Run individually | Question |
@@ -52,6 +52,7 @@ their respective CSV files beside the script.
 | `python doe.py --experiment_4` | Does variable preview help at a matched speed budget? |
 | `python doe.py --experiment_5` | Do both steering strategies benefit from a different line? |
 | `python doe.py --experiment_6` | How much time comes from planning and how much from feedback tuning? |
+| `python doe.py --experiment_7` | Does the path offset change which lateral budgets are feasible? |
 
 The sweeps leave the controller defaults unchanged. To isolate one factor, compare
 rows with the other settings held constant. For example, at 8 m/s² the
@@ -136,6 +137,8 @@ reduced the total from 92.42 to 89.18 s. This is an experimental result.
 Run `python doe.py --experiment_6` from this folder. Both parts use fixed
 4 m preview and adaptive 6 m to 4 m preview. Each configuration drives all
 three circuits. Allow about two minutes for 170 evaluations (510 laps).
+The tables list each fastest setting and any ties. Kδ is the steering gain
+and Kv the speed gain in s⁻¹. The CSVs include individual laps and failures.
 
 1. **Planning** replaces `doe_plans.csv`. With both gains at 2, test three
    offset amplitudes, three lateral budgets, two speed previews and two
@@ -159,6 +162,19 @@ the summary lists the first in grid order. The fastest fixed runs used
 steering gain 5 and speed gains 4 or 5 s⁻¹. Their minimum clearances were
 15.22 and 12.94 cm respectively. These experiments leave the submitted
 controller defaults unchanged.
+
+### Experiment 7 — Path amplitude and the lateral budget
+
+Run `python doe.py --experiment_7` to replace `doe_boundary.csv` (36 laps).
+Experiment 6 reached the highest tested lateral budget with fixed preview.
+Keep the 4 m steering and speed previews and extend the budget from 9 to
+9.5 and 10 m/s². Test both 1 and 1.2 m amplitudes at the original (2, 2)
+and tuned (5, 4) gain pairs. The 1.2 m plan was slower at 9 m/s² with
+the original gains, so it was skipped in the earlier feedback sweep.
+
+At 9.5 m/s² the 1 m amplitude failed on Circuit 3. Increasing it to 1.2 m
+produced a valid 87.20 s total with tuned gains. Neither amplitude passed
+at 10 m/s². These results apply to the tested settings on the three circuits.
 
 ## Verify with a fresh course simulator
 
