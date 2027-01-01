@@ -1,6 +1,6 @@
 # Mario Kart challenge · 4SC000
 
-One controller drives all three circuits in **92.64 s**, saving 3.94 s against the supplied baseline. The largest measured excursion is 3.7554 m against a 4 m limit.
+One controller drives all three circuits in **86.26 s**, saving 10.32 s against the supplied baseline. The largest measured excursion is 2.4907 m against a 4 m limit.
 
 [Assignment brief](reference/Project1_MarioKart_Challenge.pdf) · [Experiment log](notes/assignment-runbook.md) · [Technical report](REPORT.md) · [PDF](mariokart-henrique/REPORT.pdf)
 
@@ -12,11 +12,14 @@ After recording, add `mariokart-henrique/presentation.mp4` locally and zip the f
 
 | Circuit | Baseline (s) | Planner (s) |
 |---|---:|---:|
-| 1 | 29.44 | 28.86 |
-| 2 | 33.82 | 31.76 |
-| 3 | 33.32 | 32.02 |
+| 1 | 29.44 | 26.68 |
+| 2 | 33.82 | 29.74 |
+| 3 | 33.32 | 29.84 |
 
-![Paths and speeds on all three circuits](figures/results.png)
+The selected Experiment 10 controller uses a 1.3 m offset amplitude,
+2.5 m steering preview and 7.5 m speed preview. It runs without the DOE
+or saved CSVs. The report and [comparison figure](figures/results.png)
+still show the initial 92.64 s design pending the report revision.
 
 ## Experiments and generated files
 

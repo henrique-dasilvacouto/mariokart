@@ -1,5 +1,12 @@
 # Mario Kart — assignment runbook
 
+## Selected controller — Experiment 10
+
+Run `python -B mariokart-henrique/time_optimal_controller.py` from the root.
+The standalone result is 86.26 s (26.68, 29.74, 29.84 s).
+See the [selection and verification record](refactor-01-revisiting-the-doe.md#standalone-controller-verification).
+The following sections document the original 92.64 s design.
+
 ## Progress — 31 December 2026
 
 [Block C experiment](#5-block-c-doe-stage-1-lateral-budget-and-braking-15-min) · [Block D experiment](#6-block-d-doe-stage-2-steering-look-ahead-15-min) · [Technical report](../REPORT.md)

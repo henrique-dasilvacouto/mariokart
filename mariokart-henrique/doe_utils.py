@@ -20,6 +20,13 @@ from time_optimal_controller import time_optimal_controller
 detail = logging.getLogger("doe").info
 
 
+# Pin the original centreline design independently of the selected defaults.
+initial_controller = partial(
+    time_optimal_controller, look_ahead=4.0, k_delta=2.0, k_vx=2.0,
+    offset_m=0.0, a_lat_max=8.0, a_dec=6.0, v_top=20.0, speed_look=4.0, ds=0.5,
+)
+
+
 def checked(controller):
     """Check the commands before the simulator applies them. Never clip a bad input."""
     def drive(*args, **kwargs):
@@ -83,16 +90,13 @@ def ranking(row):
 
 def check_references():
     """Compare every lap and the exact circuits rejected by the simulator."""
-    # Preserve the initial plan when the selected controller defaults change.
-    planner = partial(time_optimal_controller, look_ahead=4.0, v_top=20.0,
-                      a_lat_max=8.0, a_dec=6.0, speed_look=4.0, ds=0.5, k_delta=2.0)
     cases = [
         ("Baseline", mk.baseline_controller, 12, (29.44, 33.82, 33.32), ""),
         ("Starter", mk.time_optimal_controller, 12, (35.04, 36.06, 35.22), ""),
-        ("4 m preview, 20 m/s cap", planner, 12, (28.86, 31.76, 32.02), ""),
-        ("5 m preview, uncapped", partial(planner, v_top=inf, look_ahead=5),
+        ("4 m preview, 20 m/s cap", initial_controller, 12, (28.86, 31.76, 32.02), ""),
+        ("5 m preview, uncapped", partial(initial_controller, v_top=inf, look_ahead=5),
          12, (28.92, 31.42, 31.86), ""),
-        ("6 m preview, 20 m/s cap", partial(planner, look_ahead=6),
+        ("6 m preview, 20 m/s cap", partial(initial_controller, look_ahead=6),
          12, (28.84, 31.32, 31.68), "C2 off track | C3 off track"),
         ("12.5 m/s target", mk.baseline_controller, 12.5,
          (29.08, 33.38, 32.94), "C2 off track"),
@@ -115,83 +119,10 @@ def check_references():
     return rows
 
 
-def preview_controller(state, s_progress, s_dist, waypts, *, straight_m,
-                       bend_m, curvature_scale, **settings):
-    """Blend preview distances using unsigned centreline curvature in 1/m."""
-    curvature = mk.curvature_at_s(s_progress, s_dist, waypts)
-    preview = bend_m + (straight_m - bend_m) / (1 + curvature / curvature_scale)
-    return time_optimal_controller(state, s_progress, s_dist, waypts,
-                                   look_ahead=preview, **settings)
-
-
-def check_path(points):
-    """Reject collapsed edges and intersections of non-neighbouring segments."""
-    edges = np.diff(points, axis=0)
-    lengths = np.linalg.norm(edges, axis=1)
-    if not np.all(np.isfinite(lengths) & (lengths > 1e-9)):
-        raise ValueError("invalid path segment")
-    # Only test pairs whose bounding boxes overlap on both axes.
-    low = np.minimum(points[:-1], points[1:])
-    high = np.maximum(points[:-1], points[1:])
-    overlap = low[:, 0, None] <= high[:, 0]
-    overlap &= low[:, 1, None] <= high[:, 1]
-    i, j = np.where(np.triu(overlap & overlap.T, 2))
-
-    def straddles(u, v):
-        dx, dy = edges[u]
-        sides = (points[v:v + 2] - points[u]) @ np.array([-dy, dx])
-        return sides[0] * sides[1] <= 0
-
-    for a, b in zip(i, j):
-        if a == 0 and b == len(edges) - 1:
-            continue
-        if straddles(a, b) and straddles(b, a):
-            raise ValueError("self-intersecting path")
-    return np.r_[0.0, np.cumsum(lengths)]
-
-
-def offset_path(s_dist, waypts, offset_m):
-    """Blend local and broad signed curvature around a closed lap."""
-    if offset_m == 0:
-        return s_dist, waypts
-    if abs(offset_m) > mk.TRACK_WIDTH:
-        raise ValueError("offset exceeds track width")
-    # Exclude the repeated endpoint when wrapping the nearly uniform samples.
-    points = waypts[:-1]
-    edges = np.diff(waypts, axis=0)
-    previous = np.roll(edges, 1, axis=0)
-    tangent = previous + edges
-    normal = np.column_stack((-tangent[:, 1], tangent[:, 0]))
-    normal /= np.linalg.norm(tangent, axis=1)[:, None]
-    turn = mk.angle_wrap(np.arctan2(edges[:, 1], edges[:, 0])
-                         - np.arctan2(previous[:, 1], previous[:, 0]))
-    curvature = 2 * turn / np.linalg.norm(tangent, axis=1)
-
-    def smooth(width):
-        radius = int(np.ceil(3 * width * len(points) / s_dist[-1]))
-        distance = np.arange(-radius, radius + 1) * s_dist[-1] / len(points)
-        weights = np.exp(-0.5 * (distance / width) ** 2)
-        return np.convolve(np.pad(curvature, radius, mode="wrap"),
-                           weights / weights.sum(), mode="valid")
-
-    # Positive amplitude aims inside a curvature peak and outside on its flanks.
-    shift = offset_m * np.tanh((smooth(4) - smooth(12)) / 0.02)
-    line = points + shift[:, None] * normal
-    line = np.vstack((line, line[0]))
-    return check_path(line), line
-
-
-def path_controller(state, s_progress, s_dist, waypts, *, offset_m, straight_m,
-                    bend_m, curvature_scale, **settings):
-    """Use candidate arc length for planning only. Scoring stays on the course."""
-    cache = getattr(path_controller, "_path", None)
-    if cache is None or cache[0] is not s_dist or cache[1] is not waypts or cache[2] != offset_m:
-        cache = (s_dist, waypts, offset_m, *offset_path(s_dist, waypts, offset_m))
-        path_controller._path = cache
-    distances, points = cache[3:]
-    progress = np.interp(s_progress, s_dist, distances)
-    return preview_controller(state, progress, distances, points, straight_m=straight_m,
-                              bend_m=bend_m, curvature_scale=curvature_scale, **settings)
+def path_controller(state, s_progress, s_dist, waypts, *, straight_m, **settings):
+    """Use the DOE's straight/bend column names with the standalone controller."""
+    return initial_controller(state, s_progress, s_dist, waypts,
+                              look_ahead=straight_m, **settings)
 
 
 def combinations(fixed, **grid):
@@ -279,7 +210,7 @@ def feedback_sweep(plan, trials):
     return save_results(rows, "experiment_9.csv", start)
 
 
-def sweep(trials, filename, controller=time_optimal_controller, *, compact=False):
+def sweep(trials, filename, controller=initial_controller, *, compact=False):
     trials = list(trials)
     allowed = set(signature(time_optimal_controller).parameters)
     allowed.update(signature(controller).parameters)
@@ -295,7 +226,7 @@ def sweep(trials, filename, controller=time_optimal_controller, *, compact=False
         rows.append({**settings, **result})
 
     valid = save_results(rows, filename, start)
-    if controller is time_optimal_controller:
+    if controller is initial_controller:
         print_best(valid)
         return {"Best": valid[0]}, valid
 

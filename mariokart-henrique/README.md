@@ -16,20 +16,30 @@ python time_optimal_controller.py
 
 | Circuit | Lap time | Maximum excursion |
 | ------- | -------: | ----------------: |
-| 1       |  28.86 s |            3.28 m |
-| 2       |  31.76 s |            3.41 m |
-| 3       |  32.02 s |            3.76 m |
+| 1       |  26.68 s |            1.95 m |
+| 2       |  29.74 s |            2.21 m |
+| 3       |  29.84 s |            2.49 m |
 
-All three laps finish within the 4 m boundary. The total is **92.64 s**.
-See [REPORT.pdf](REPORT.pdf) for the method and experimental results.
+All three laps finish within the 4 m boundary. The total is **86.26 s**,
+10.32 s faster than the 96.58 s baseline. Circuit 3 sets the minimum
+clearance of 1.509 m. The controller runs with the two supplied Python
+modules and their dependencies. It reads no experiment files.
+
+The selected Experiment 10 policy plans a line with a 1.3 m offset
+amplitude. It steers towards a point 2.5 m ahead and tracks the speed
+planned 7.5 m ahead. The dimensionless steering gain is 5 and the speed
+gain is 4 s⁻¹. The speed plan uses a 0.5 m grid, a 9.5 m/s² lateral budget, 6 m/s² planned braking and no
+global speed ceiling. All three circuits use these same settings.
+
+[REPORT.pdf](REPORT.pdf) currently describes the initial 92.64 s design.
 
 ## Replay the investigation
 
 Open [doe.py](doe.py) to follow the investigation. Each numbered function
 states a hypothesis, runs the comparison and interprets the measured results.
 [doe_utils.py](doe_utils.py) contains the reference checks, simulation loop,
-steering and path calculations, ranking and CSV output. Keep both files
-together and run `doe.py`.
+feedback comparisons, ranking and CSV output. The controller itself
+constructs the planning line and computes the steering and speed targets.
 
 From this folder with the environment active, start with `python doe.py --experiment_1`
 for a quick verification. For the complete investigation, run
@@ -242,14 +252,18 @@ often the steering command reaches either limit across all three laps.
 | 2.5 | 7.5 | 86.26 | 150.93 | 9.2% |
 
 All three rows use a 9.5 m/s² lateral budget. The last two differ by one
-simulator step. The 86.26 s result is the fastest tested candidate. The
-standalone controller still uses the initial settings pending selection.
+simulator step. The 86.26 s result is the fastest feasible setting tested.
+The standalone controller uses this setting by default.
 
 ## Verify with a fresh course simulator
 
 Replace only the original `time_optimal_controller` function in `mariokart.py`
 with the function of the same name from the submission. The simulator already
 provides the imports. Leave out the final `if __name__ == "__main__"` block.
+
+In that separate course copy, run `python mariokart.py --track 1 --controller time_optimal --no-animate`
+and repeat with tracks 2 and 3. Keep the original files in this folder
+unchanged because Experiment 1 uses the supplied starter as a reference.
 
 Running the unmodified `mariokart.py` or `test_mariokart.py` directly uses
 the original course controllers, including the starter implementation.

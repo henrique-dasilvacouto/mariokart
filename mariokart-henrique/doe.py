@@ -149,7 +149,7 @@ def experiment_4_variable_steering():
     trials = utils.steering_trials(UNCAPPED, plans, curvature_scale=0.05)
 
     # Step 3 — Evaluate both strategies without a speed ceiling.
-    winners, valid = utils.sweep(trials, "experiment_4.csv", utils.preview_controller)
+    winners, valid = utils.sweep(trials, "experiment_4.csv", utils.path_controller)
 
     # Step 4 — Compare the best of each strategy at the same 8 m/s² budget.
     matched = [r for r in valid if r["a_lat_max"] == 8]

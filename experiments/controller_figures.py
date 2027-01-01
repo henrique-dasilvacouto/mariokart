@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import mariokart as mk
+from doe_utils import initial_controller
 from time_optimal_controller import time_optimal_controller
 
 TEAL, ORANGE, INK = "#087777", "#c84c1c", "#223747"
@@ -91,7 +92,8 @@ def excursion(track, laps):
 
 def profile(track):
     grid, points = track["s_dist"], track["waypts"]
-    time_optimal_controller(mk.initial_state(track), 0, grid, points)
+    # This figure illustrates the initial centreline plan with the 20 m/s ceiling.
+    initial_controller(mk.initial_state(track), 0, grid, points)
     plan = time_optimal_controller._profile
     s = plan["grid"]
     curvature = mk.curvature_at_s(s, grid, points)

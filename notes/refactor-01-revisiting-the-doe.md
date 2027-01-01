@@ -702,6 +702,32 @@ evaluation rows include repeated controls and rejected trials. They support
 matched comparisons that cannot be reconstructed from winners alone.
 Keep generated files out of Git. A fresh clone regenerates them with
 `python -B doe.py --all` from the hand-in directory. Exclude bytecode.
+### Standalone controller verification
+
+Starting from `ab9052d`, adopt the fastest valid Experiment 10 row.
+Keep geometry and planning inside `time_optimal_controller` so the grader
+can copy a single function. The DOE passes explicit earlier settings to
+the same implementation. The course simulator and tracks remain identical
+to the supplied files.
+
+| Circuit | Baseline (s) | Selected (s) | Saved (s) | Excursion (m) | Command pairs |
+|---|---:|---:|---:|---:|---:|
+| 1 | 29.44 | 26.68 | 2.76 | 1.94604 | 1335 |
+| 2 | 33.82 | 29.74 | 4.08 | 2.21456 | 1488 |
+| 3 | 33.32 | 29.84 | 3.48 | 2.49069 | 1493 |
+
+**Checks.** A separate copy of the supplied simulator with only the controller
+function replaced finished C3, C2 and C1 in reverse order. Every command
+was finite and inside the steering and acceleration limits. A second test
+compared the standalone controller without DOE dependencies against the
+previous Experiment 10 policy from `ab9052d`. All 4316 command pairs
+matched exactly. The total is 86.26 s, a 10.69% time reduction. All ten
+numbered experiments ran individually in a clean temporary copy. All ten
+CSV outputs matched the saved results byte for byte.
+
+**Next milestone.** Update the report and figures to distinguish the
+original design from the selected controller. Keep the archived PDF intact.
+
 
 ---
 
