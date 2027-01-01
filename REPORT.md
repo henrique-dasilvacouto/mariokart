@@ -376,6 +376,49 @@ The standalone controller reproduced all 4,316 steering and acceleration pairs f
 
 <!-- pagebreak -->
 
+## 7. Discussion and limitations
+
+### 7.1 Clearance and performance
+
+The 1.509 m clearance of the selected controller appears exceptional among the winners in Section 5. Within Experiment 10 it was close to the median of 1.502 m. Of the 130 valid runs, 103 left at least 1 m. These counts describe the chosen combinations. They do not estimate the probability of completing an unfamiliar circuit.
+
+The matched runs below use the same path, gains and lateral budget of 9.5 m/s². Shortening steering preview alone increased clearance by 0.912 m despite costing 0.04 s. Advancing the speed reference alone improved both measures. The combination gave the largest clearance of these four runs.
+
+| Steering (m) | Speed preview (m) | Time (s) | Clearance (m) |
+|---:|---:|---:|---:|
+| 4.0 | 4 | 87.20 | 0.078 |
+| 2.5 | 4 | 87.24 | 0.990 |
+| 4.0 | 8 | 86.92 | 0.791 |
+| 2.5 | 8 | 86.28 | 1.592 |
+
+A larger margin need not imply an opportunity to travel faster. Raising the budget in the last row to 10 m/s² still left 1.422 m, yet the time rose to 86.36 s. The speed lookup affects acceleration as well as braking. Lap totals alone cannot identify which transition caused the loss.
+
+### 7.2 Search limits and stopping decision
+
+The two-pass planner approximates motion along a prescribed line. It treats the longitudinal command bounds as available tangential accelerations. The simulated kart can deviate from that line, and its measured forward speed can differ from the planned speed. The lateral budget constrains the reference profile. It does not impose a physical limit on the kart's lateral acceleration.
+
+The 550 evaluations sampled a sequence of restricted grids. For example, Experiment 6 tuned gains on only two plans. Experiment 7 recovered a discarded alternative, and Experiment 10 reversed the effect of shortening steering preview. Both results show why a range selected early in the search can conceal a faster combination.
+
+The five local checks in Experiment 10 improved the coarse winner by one 20 ms step. This small gain and the successful independent replay motivated stopping. The checks were chosen after inspecting the grid. They provide no bound on improvements outside it. All three circuits contributed to tuning and evaluation.
+
+<!-- pagebreak -->
+
+### 7.3 Further investigation
+
+**Feedback at the selected previews.** The first priority is to cross speed gain and lateral budget again at 2.5 m steering and 7.5 m speed preview. The current gains provide a control. Recording saturation and speed error alongside time would show whether changing gain alters the available command. Experiment 9 compared P, PI and PID only at 4 m previews.
+
+**Steering demand.** Circuit 3 accounted for 205 of the 398 saturated steering commands. Plotting steering against distance would locate these events. A matched comparison with lower steering gain could quantify the time cost of avoiding saturation. A penalty on steering rate would change the objective and should be evaluated separately.
+
+**Planning resolution and line geometry.** Repeating the final plan at 0.25, 0.5 and 1 m spacing would test sensitivity to curvature sampling and the closing segment. A second comparison could vary both smoothing widths alongside amplitude. The present search held those widths fixed. Joint optimisation of line and speed could explore paths outside this family.
+
+**Transfer to other conditions.** Freezing the controller before testing unseen layouts or perturbed initial states would address a separate question about robustness. A higher feedback rate would also require a separate simulator study because the supplied integration period is fixed.
+
+## 8. Conclusion
+
+One controller completed all three circuits in **86.26 s**, reducing the baseline time by **10.32 s (10.69%)**. Its smallest sampled clearance was 1.509 m on Circuit 3. This was the fastest feasible configuration tested. Global optimality remains unproven.
+
+Two comparisons explain the selection. Changing the planning line saved 3.24 s with fixed steering preview and reversed the ranking of the two preview policies. After gain tuning, shortening steering preview helped only at the longer of the two speed previews in the matched comparison. Reconsidering the two distances together yielded a further 0.94 s over the previous best. The selected design retains proportional feedback and uses separate targets for steering and speed.
+
 ## References
 
 [1] TU/e, 4SC000. *Project 1 – Mario Kart Challenge*, pp. 1–5.
@@ -385,3 +428,80 @@ The standalone controller reproduced all 4,316 steering and acceleration pairs f
 [3] Duarte Antunes, Unit 9 lecture slides, *Numerical Methods in Optimal Control*, “A. Time-optimal path following”.
 
 [4] Unit 9 companion notebook, *Time-optimal trajectories along a path, and for a robot arm*, Assignment 1.1.
+
+<!-- pagebreak -->
+
+## Appendix A. Reproduction and experimental evidence
+
+### A.1 Standalone controller
+
+Run the following commands from the extracted `mariokart-henrique` directory. Environment creation is required only once. The environment specifies Python 3.12, NumPy 2.3 and Matplotlib 3.10.
+
+~~~bash
+conda env create -f environment.yaml
+conda activate 4sc000-mariokart
+python time_optimal_controller.py
+~~~
+
+The standalone script passes the submitted function directly to the supplied simulator. It requires no CSV input. The expected lap times are 26.68, 29.74 and 29.84 s. To check the replacement procedure in a separate copy of `mariokart.py`, replace only the definition of `time_optimal_controller` with the function of the same name from the standalone file. The supplied simulator already defines the required imports and helpers.
+
+### A.2 Experiment replay
+
+| Command | Approximate runtime | Output |
+|:----------------------------------|:---------------|:-----------------------|
+| `python time_optimal_controller.py` | Under 1 s | Three laps and total |
+| `python doe.py --experiment_1` | 3 s | Six checks, no CSV |
+| `python doe.py --experiment_10` | 1.5 min | Final preview sweep |
+| `python doe.py --all` | 6 min | Ten CSVs and summary |
+
+These elapsed runtimes exclude environment setup and vary by computer. An individual experiment prints its hypothesis and detailed results. The full replay prints concise findings and the comparison in Section 5. The runner creates `output-experiments/` beside the script and replaces the corresponding files. Run in a second copy to preserve the supplied CSVs.
+
+### A.3 Reading a result
+
+Experiment 6 separates plans and gains into `experiment_6a.csv` and `experiment_6b.csv`. Other sweeps use the experiment number. In `experiment_10.csv`, filter for `a_lat_max` = 9.5 and `straight_m` = 2.5. Comparing `speed_look` values of 7.5 and 8 isolates the one-step difference between the finalists. The `margin_m` column uses metres.
+
+The last row illustrates rejection. At 4 m for both previews and a budget of 10 m/s², the recorded total is 87.10 s. Circuit 3 reached 4.116 m excursion. The negative margin, `feasible` flag and `failure` field explain why this time is excluded.
+
+<!-- pagebreak -->
+
+## Appendix B. Experimental factors and controls
+
+### B.1 Evaluation counts
+
+Each evaluation applies one setting to all three circuits. The first experiment checks six references separately. The table counts repeated controls each time they appear. Experiment 6 contributes two files.
+
+| Experiment | Construction | Valid / evaluated |
+|:-----------------|:--------------------------------------|----------------:|
+| 2 | 4 lateral budgets × 2 braking limits | 7 / 8 |
+| 3 | 6 previews × 3 budgets × 2 ceilings | 21 / 36 |
+| 4 | 14 preview pairs × 6 budgets | 49 / 84 |
+| 5 | 4 plans × 12 amplitudes | 43 / 48 |
+| 6A | 2 policies × 3 amplitudes × 3 budgets × 2 speed previews × 2 braking limits | 41 / 72 |
+| 6B | 2 plans × 7 steering gains × 7 speed gains | 80 / 98 |
+| 7 | 2 gain pairs × 2 amplitudes × 3 budgets | 6 / 12 |
+| 8 | 1 unrestricted run + 18 local trials | 9 / 19 |
+| 9 | 6 P + 12 PI + 24 PID | 11 / 42 |
+| 10 | 6 steering × 7 speed previews × 3 budgets + 5 local checks | 130 / 131 |
+| **Total** | **1,650 circuit runs** | **397 / 550** |
+
+### B.2 Centreline and offset comparisons
+
+Distances are in metres, speeds in m/s and acceleration magnitudes in m/s². The steering gain is dimensionless. Speed gain is in s$^{-1}$. All numbered speed plans use 0.5 m grid spacing. The following ranges describe the implemented search. Their endpoints are experimental choices.
+
+**1–3.** Section 2 gives the baseline settings. Experiment 1 checks the baseline, starter, constant 12.5 target and three plans with budget 8, braking 6 and speed preview 4. Steering previews 4 and 6 use ceiling 20, while 5 is uncapped. Experiment 2 crosses budgets 7, 7.5, 8 and 8.5 with braking 5 and 6 at two 4 m previews and ceiling 20. Experiment 3 fixes braking at 6 and crosses steering previews 1.5, 3, 4, 5, 6 and 8 with budgets 7, 8 and 8.5, with and without ceiling 20.
+
+<!-- pagebreak -->
+
+**4–5.** The global ceiling remains absent from Experiment 4 onward. Each preview pair gives straight and bend distances, respectively. Fixed distances run from 3 to 6 in 0.5 m steps. Variable pairs are (5, 3), (6, 3), (6, 4), (7, 3), (7, 4), (7, 5) and (3, 6). Budgets are 7, 7.5, 8, 8.25, 8.5 and 9. The reversed pair tests whether shortening preview in bends matters.
+
+Experiment 5 retains (5, 5) and (7, 3) at budget 8, plus (4, 4) and (6, 4) at 8.25. Amplitudes are $-0.5$, $-0.25$, 0, 0.1, 0.25, 0.5, 1, 1.25, 1.5, 2, 2.5 and 3. Both experiments retain speed preview 4, braking 6 and gains (2, 2).
+
+### B.3 Refinement and feedback comparisons
+
+**6–7.** Experiment 6A retains the latter two preview pairs and crosses amplitudes 0.8, 1 and 1.2 with budgets 8.25, 8.5 and 9, speed previews 3 and 4 and braking 5 and 6. Each gain in 6B takes values 1.5, 2, 2.5, 3, 4, 5 and 6. Experiment 7 compares gain pairs (2, 2) and (5, 4), amplitudes 1 and 1.2 and budgets 9, 9.5 and 10. Both previews are 4 and braking is 6.
+
+**8.** The unrestricted control retains amplitude 1.2 and gains (5, 4). Local trials combine amplitudes 1.1, 1.2 and 1.3, budgets 9.25, 9.5 and 9.75 and speed gains 4 and 5. Steering gain remains 5.
+
+**9.** At amplitude 1.3 and budget 9.5, proportional speed gains $K_p$ are 1, 2, 4, 6, 8 and 12. PI uses $K_i=K_p/T_i$ with $T_i$ of 1 or 3 s. PID adds $K_d=K_pT_d$ with $T_d$ of 0.02 or 0.06 s. Each lap starts with fresh feedback state. Both previews remain at 4 m through Experiment 9.
+
+**10.** At amplitude 1.3, braking 6 and gains (5, 4), steering preview ranges from 1.5 to 4 in 0.5 m steps. Speed previews are 4, 6, 8, 9, 10, 11 and 12. Budgets are 9, 9.5 and 10. The five additional steering and speed pairs at budget 9.5 are (2.5, 7), (2.5, 7.5), (2.5, 8.5), (2.25, 8) and (2.75, 8).

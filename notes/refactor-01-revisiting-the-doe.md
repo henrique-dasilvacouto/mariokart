@@ -341,6 +341,22 @@ position lay between the track-edge polygons. Steering saturated on
 129, 64 and 205 updates respectively. Rebuilt and inspected the PDF.
 The earlier comparison with the pre-deployment policy is recorded below.
 
+### Milestone D — Report v2 ready for final reading
+
+The 19-page PDF closes with limitations, stopping rationale, future work,
+conclusion and references (15–16), reproduction instructions (17) and
+factor levels and counts (18–19). Experiment 10's median valid clearance
+was 1.502 m, close to the winning 1.509 m. At 2.5/8 m previews, increasing
+the budget from 9.5 to 10 m/s² cost 0.08 s despite ample clearance.
+
+Rebuilt the PDF and checked page flow. Confirmed 397 valid evaluations in
+550 saved rows. Replayed the standalone controller and six reference checks.
+Replacing only the function in an in-memory copy of the supplied simulator
+reproduced 29.84, 29.74 and 26.68 s in reverse order. No full sweep rerun
+or change to simulator files. The course brief (p. 4) requires the function
+and a video of at most four minutes. Record the video after final reading,
+include the local CSV folder in the manual archive and omit Python caches.
+
 ## Decision log
 
 ### Stage 1 — Self-contained hand-in
