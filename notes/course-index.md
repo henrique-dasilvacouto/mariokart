@@ -1,16 +1,9 @@
 # 4SC000 course index (for future reference)
 
-Written 2026-11-29. Lets you, or Claude, find course methodology quickly. Context and summaries are in [course-methodology-context.md](course-methodology-context.md).
+Start with `../Course Overview and units.pdf` from the repository root. See [course methodology](course-methodology-context.md) for the connection to this assignment.
 
-## Access: what can and cannot be reached
-
-| Source | Reachable by Claude? | Notes |
-|---|---|---|
-| Canvas module (https://canvas.tue.nl/courses/34404/modules/items/794969) | No | Redirects to a Microsoft sign-in page. Needs your login. |
-| Public course site (https://duarteantunes.com/optimalcontrol/) | Yes | Lecturer's site, linked from your course note. Holds the lectures, notes, exercises and code for every unit. |
-| Local files in `4SC000_2026-GS2/` | Yes | Units 1-5 PDFs and notebooks, week wrap-ups, course overview, schedule. |
-
-The public site is the easiest route. Its pages are HTML, so they can be read as text.
+- Units 1–9 are under `../Part I – Model-based optimal control/`. The path-speed example is in `unit_09/A_9_TimeOptimalPathSpeed.ipynb.pdf`.
+- Units 10–14 are under `../Part II – Reinforcement learning/`.
 
 ## Public site page pattern
 
@@ -53,23 +46,3 @@ Per the study plan in your course note, Mario Kart is covered by U9, with U10 pr
 
 - Notes: https://duarteantunes.com/optimalcontrol/notes/unit8-notes.html
 - Exercises: https://duarteantunes.com/optimalcontrol/exercises/unit8-exercises.html
-
-## Local files in this course folder
-
-Path: `/Users/henriquedasilvacouto/workspace/TUe-Master_AI_and_ES/Masters-database/4SC000_2026-GS2/`
-
-- `4SC000 (2026-GS2) Optimal Control and Reinforcement Learning.md`: your study plan and week 3 workbook prompt
-- `Course Overview and units.pdf`, `ScheduleOptimalControl2026-2027.pdf`, `Course modules_ 4SC000 (2026-GS2) Optimal control and reinforcement learning.pdf`: course overview, schedule, module list
-- `4SC000 (2026-GS2) Optimal control and reinforcement learning.pdf`: printed index (as you noted)
-- `4SC000_week01_wrapup.md`, `4SC000_week02_exercises.md`, `4SC000_week03_exercises.md`: your weekly study workbooks (Week 1 covers U1, Week 2 covers U2-3, Week 3 covers U4-5)
-- `unit_01/` to `unit_05/`: lecture PDF, notes PDF, exercises PDF, Jupyter notebooks. `unit_05/` also has `riccati.py`.
-- `System Theory/`: four slide PDFs from a systems theory course (4K580), a prerequisite refresher
-- `week01-lectures and exercises/`: lecture transcripts (`.docx`), errata, a GSS exercise sheet
-
-Note: the week 1-3 workbooks in the course folder cover Units 1-5 together. There are no separate workbooks for Units 6 onwards yet.
-
-## Shortcuts for Claude
-
-- Public site pages can be read with `curl` and converted to text. Use the same pattern as for `notes/unit9-notes.html`.
-- Local PDFs can be read with the Read tool, using the `pages` argument for long files.
-- Canvas cannot be read without your sign-in. Download any Canvas file yourself and drop it in the course folder.

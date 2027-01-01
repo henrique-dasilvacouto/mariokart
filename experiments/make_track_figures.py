@@ -6,7 +6,7 @@ cannot disagree.
 
 Run it from the project folder:
 
-    PYTHONPATH=submission python -m experiments.make_track_figures --combined
+    PYTHONPATH=mariokart-henrique python -m experiments.make_track_figures --combined
 
 It writes fig_tracks.pdf (the three circuits side by side) and
 fig_track1-3.pdf (the individual panels) in figures/, and
@@ -18,8 +18,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-import tracks
-from tracks import TRACK_WIDTH, NAMES, centerline, boundaries, geometry, self_intersects
+from tracks import NAMES, boundaries, centerline, export, geometry, self_intersects
 
 OUT_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                         "..", "figures"))
@@ -84,7 +83,7 @@ def main(combined=False):
         f1.savefig(os.path.join(OUT_DIR, f"fig_track{k}.pdf"), bbox_inches="tight", dpi=200)
         plt.close(f1)
 
-    tracks.export(os.path.join(OUT_DIR, "track_data.m"), os.path.join(OUT_DIR, "tracks.csv"))
+    export(os.path.join(OUT_DIR, "track_data.m"), os.path.join(OUT_DIR, "tracks.csv"))
 
     for k in (1, 2, 3):
         tx, ty = circuits[k]

@@ -43,3 +43,8 @@ dist/
 
 # Local presentation recordings and compressed exports
 *.mp4
+
+# Local experiment outputs and manual archives
+/mariokart-henrique/output-experiments/
+/mariokart-henrique/*.png
+/*.zip
